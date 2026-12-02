@@ -1,3 +1,5 @@
+import './cards.css';
+
 const rankNames: Record<string, string> = { T: '10', J: 'Žandar', Q: 'Dama', K: 'Kralj', A: 'As' };
 const suits = {
   c: { symbol: '♣', name: 'tref', tone: 'black' },
@@ -6,10 +8,13 @@ const suits = {
   s: { symbol: '♠', name: 'pik', tone: 'black' },
 } as const;
 
-/** Only accepts a public card; null never renders rank/suit metadata. */
+/**
+ * One card in the shared retro style. `card` is rank + suit (`As`, `Td`, `9c`);
+ * `null` renders the back and never exposes rank/suit metadata.
+ */
 export function PlayingCard({ card }: { card: string | null }) {
   if (card === null) return <span className="card card-back" role="img" aria-label="Skrivena karta">
-    <span className="card-back-pattern" aria-hidden="true">RP</span>
+    <span className="card-back-pattern" aria-hidden="true">RG</span>
   </span>;
   const rank = card[0] ?? '';
   const suit = suits[card[1] as keyof typeof suits];

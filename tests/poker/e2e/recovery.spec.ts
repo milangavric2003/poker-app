@@ -5,15 +5,15 @@ import { startTestServers } from '../helpers/server';
 test('refresh ponovo GET-uje potvrđeno stanje', async ({ page }) => {
   const servers = await startTestServers();
   try {
-    await page.goto(servers.origin);
+    await page.goto(`${servers.origin}/poker`);
     await page.getByLabel('Broj botova').selectOption('1');
     await page.getByRole('button', { name: 'Nova partija' }).click();
     await page.getByRole('button', { name: 'Call 5' }).click();
     await expect(page.getByLabel('Board')).toContainText('2c3d7h');
-    const before = await (await page.request.get(`${servers.origin}/api/game`)).json();
+    const before = await (await page.request.get(`${servers.origin}/api/games/poker/game`)).json();
     await page.reload();
     await expect(page.getByLabel('Board')).toContainText('2c3d7h');
-    expect(await (await page.request.get(`${servers.origin}/api/game`)).json()).toEqual(before);
+    expect(await (await page.request.get(`${servers.origin}/api/games/poker/game`)).json()).toEqual(before);
   } finally { await servers.close(); }
 });
 
@@ -24,12 +24,12 @@ for (const fault of ['lost', 'invalid', 'timeout', 'timeout-slow-forward'] as co
     let committedResponse: APIResponse | undefined;
     try {
       if (isTimeout) await page.clock.install({ time: new Date('2026-01-01T00:00:00Z') });
-      await page.goto(servers.origin);
+      await page.goto(`${servers.origin}/poker`);
       await page.getByLabel('Broj botova').selectOption('1');
       await page.getByRole('button', { name: 'Nova partija' }).click();
       await expect(page.getByRole('button', { name: 'Call 5' })).toBeVisible();
       if (isTimeout) await page.clock.pauseAt(new Date('2026-01-01T00:01:00Z'));
-      await page.route('**/api/game/actions', async route => {
+      await page.route('**/api/games/poker/game/actions', async route => {
         posts++;
         // Fault injection: transport delay, independent of the browser's fake clock.
         if (fault === 'timeout-slow-forward') await new Promise(resolve => setTimeout(resolve, 1000));
@@ -51,7 +51,7 @@ for (const fault of ['lost', 'invalid', 'timeout', 'timeout-slow-forward'] as co
       await page.getByRole('button', { name: 'Učitaj stanje' }).click();
       await expect(page.getByLabel('Board')).toContainText('2c3d7h');
       await expect(page.getByText('Pot: 20', { exact: true })).toBeVisible();
-      expect(await (await page.request.get(`${servers.origin}/api/game`)).json()).toEqual(committed);
+      expect(await (await page.request.get(`${servers.origin}/api/games/poker/game`)).json()).toEqual(committed);
       expect(posts).toBe(1);
     } finally {
       // Closing the page releases the deliberately unanswered timeout route.
@@ -64,7 +64,7 @@ for (const fault of ['lost', 'invalid', 'timeout', 'timeout-slow-forward'] as co
 test('novi backend bez memorije vraća game:null i novu partiju', async ({ page }) => {
   const servers = await startTestServers(true);
   try {
-    await page.goto(servers.origin);
+    await page.goto(`${servers.origin}/poker`);
     await page.getByLabel('Broj botova').selectOption('1');
     await page.getByRole('button', { name: 'Nova partija' }).click();
     await expect(page.getByRole('button', { name: 'Call 5' })).toBeVisible();

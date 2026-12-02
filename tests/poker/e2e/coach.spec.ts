@@ -15,16 +15,16 @@ test.beforeEach(() => {
 test('W08 rate rejection preserves previous summary and confirmed game with explicit retry', async ({ page }) => {
   const servers = await startCoachServers();
   try {
-    await page.goto(servers.origin);
+    await page.goto(`${servers.origin}/poker`);
     const identity = { gameId: servers.terminal.gameId, handId: servers.terminal.handId,
       expectedVersion: servers.terminal.version };
-    expect((await page.request.post(`${servers.origin}/api/game/analysis`, { data: identity })).status()).toBe(202);
+    expect((await page.request.post(`${servers.origin}/api/games/poker/game/analysis`, { data: identity })).status()).toBe(202);
     await expect.poll(() => servers.provider.pending.has('first')).toBe(true);
     servers.provider.resolve('first', { candidate: { summary: 'Sačuvani pregled.', goodDecisions: [],
       possibleMistakes: [], nextSteps: ['Vežbaj.'] } });
     await expect.poll(async () => (await servers.snapshot()).game.ai.analysis.status).toBe('completed');
     await page.reload(); const before = await servers.snapshot();
-    let posts = 0; page.on('request', r => { if (r.method() === 'POST' && r.url().endsWith('/api/game/analysis')) posts++; });
+    let posts = 0; page.on('request', r => { if (r.method() === 'POST' && r.url().endsWith('/api/games/poker/game/analysis')) posts++; });
     for (let i = 0; i < 4; i++) {
       servers.provider.enqueue({ kind: 'analysis_success' });
       await page.getByRole('button', { name: 'Generiši analizu ponovo' }).click();
@@ -52,7 +52,7 @@ async function keyboardStart(page: Page) {
   await expect(goal).toHaveValue('street');
   await page.keyboard.press('Tab');
   await expect(page.getByRole('button', { name: 'Pokreni coaching' })).toBeFocused();
-  const response = page.waitForResponse(r => r.url().endsWith('/api/game/coach') && r.request().method() === 'POST');
+  const response = page.waitForResponse(r => r.url().endsWith('/api/games/poker/game/coach') && r.request().method() === 'POST');
   await page.keyboard.press('Enter');
   return CoachResponseSchema.parse(await (await response).json()).run;
 }
@@ -63,7 +63,7 @@ test('T023 keyboard success uses real backend validation and preserves poker res
   const servers = await startCoachServers();
   try {
     const before = await servers.snapshot();
-    await page.goto(servers.origin);
+    await page.goto(`${servers.origin}/poker`);
     const resultText = await page.getByRole('region', { name: 'Rezultat ruke' }).innerText();
     const run = await keyboardStart(page);
     const coach = page.getByRole('region', { name: 'Coaching partije' });
@@ -117,10 +117,10 @@ for (const scenario of ['unknown_tool', 'provider_timeout'] as const) {
       const before = await servers.snapshot();
       let posts = 0; let gets = 0;
       page.on('request', request => {
-        if (request.url().endsWith('/api/game/coach') && request.method() === 'POST') posts++;
-        if (request.url().includes('/api/game/coach/') && request.method() === 'GET') gets++;
+        if (request.url().endsWith('/api/games/poker/game/coach') && request.method() === 'POST') posts++;
+        if (request.url().includes('/api/games/poker/game/coach/') && request.method() === 'GET') gets++;
       });
-      await page.goto(servers.origin);
+      await page.goto(`${servers.origin}/poker`);
       const run = await keyboardStart(page);
       const coach = page.getByRole('region', { name: 'Coaching partije' });
       await expect(coach.getByRole('status')).toHaveText('Coaching je u toku…');
@@ -148,7 +148,7 @@ for (const scenario of ['unknown_tool', 'provider_timeout'] as const) {
       for (let i = 0; i < 20 && !await retry.evaluate(el => el === document.activeElement); i++) await page.keyboard.press('Tab');
       await expect(retry).toBeFocused();
       await expect(retry).toHaveCSS('outline-style', 'solid');
-      const response = page.waitForResponse(r => r.url().endsWith('/api/game/coach') && r.request().method() === 'POST');
+      const response = page.waitForResponse(r => r.url().endsWith('/api/games/poker/game/coach') && r.request().method() === 'POST');
       await page.keyboard.press('Enter');
       const newRun = CoachResponseSchema.parse(await (await response).json()).run;
       expect(newRun.runId).not.toBe(run.runId);

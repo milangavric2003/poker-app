@@ -10,7 +10,7 @@ it('initial HTTP rejection is structured, server correlated, and performs zero w
   const app = buildApp({ ...h.dependencies, securityEvents: events });
   try {
     for (const payload of ['{', JSON.stringify({ event: 'ai.request.accepted', correlationId: 'client' })]) {
-      const response = await app.inject({ method: 'POST', url: '/api/game/coach', headers: {
+      const response = await app.inject({ method: 'POST', url: '/api/games/poker/game/coach', headers: {
         'content-type': 'application/json', 'x-correlation-id': '00000000-0000-4000-8000-000000000123' }, payload });
       expect(response.statusCode).toBe(400);
     }
@@ -67,11 +67,11 @@ it.each(['capacity', 'rate'])('HTTP %s rejection produces zero new work and a st
   const game = finishSecurityGame(session);
   if (mode === 'capacity') { processCapacity.current.reserve(); processCapacity.current.reserve(); }
   else for (let i = 0; i < 5; i++) { const admitted = processAdmission.current.accept(h.clock.now(), processCapacity.current); if ('lease' in admitted) admitted.lease.releaseUnused(); }
-  const { default: Fastify } = await import('fastify');
-  const { registerRoutes } = await import('../../../backend/src/games/poker/routes.js');
-  const app = Fastify(); registerRoutes(app, session);
+  const { createPlatformApp } = await import('../../../backend/src/platform/app.js');
+  const { pokerModuleForSession } = await import('../../../backend/src/games/poker/index.js');
+  const app = createPlatformApp([pokerModuleForSession(session)]);
   try {
-    const response = await app.inject({ method: 'POST', url: '/api/game/coach', payload: {
+    const response = await app.inject({ method: 'POST', url: '/api/games/poker/game/coach', payload: {
       gameId: game.gameId, handId: game.hand.handId, expectedVersion: game.version, goal: { focus: 'street' } } });
     expect(response.statusCode).toBe(429);
     expect(events.read()).toEqual([expect.objectContaining({ event: 'ai.request.rejected',

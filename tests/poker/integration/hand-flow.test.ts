@@ -14,12 +14,12 @@ function app(botCount = 1) {
 afterEach(async () => { await Promise.all(apps.splice(0).map(instance => instance.close())); });
 
 async function create(instance: FastifyInstance, botCount = 1): Promise<GameView> {
-  const response = await instance.inject({ method: 'POST', url: '/api/game',
+  const response = await instance.inject({ method: 'POST', url: '/api/games/poker/game',
     headers: { 'if-none-match': '*' }, payload: { botCount } });
   return GameResponseSchema.parse(response.json()).game!;
 }
 async function action(instance: FastifyInstance, game: GameView, type: 'fold' | 'check' | 'call') {
-  const response = await instance.inject({ method: 'POST', url: '/api/game/actions', payload: {
+  const response = await instance.inject({ method: 'POST', url: '/api/games/poker/game/actions', payload: {
     gameId: game.gameId, handId: game.handId, expectedVersion: game.version, type,
   } });
   expect(response.statusCode).toBe(200);

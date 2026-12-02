@@ -16,7 +16,7 @@ describe('T022 strict coach API', () => {
     vi.stubGlobal('fetch', fetch);
     expect(await startCoach(game, { focus: 'betting' })).toEqual(run);
     expect(fetch).toHaveBeenCalledTimes(1);
-    expect(fetch).toHaveBeenCalledWith('/api/game/coach', expect.objectContaining({ method: 'POST' }));
+    expect(fetch).toHaveBeenCalledWith('/api/games/poker/game/coach', expect.objectContaining({ method: 'POST' }));
     expect(JSON.parse(fetch.mock.calls[0]![1].body)).toEqual({ gameId: game.gameId, handId: game.handId,
       expectedVersion: game.version, goal: { focus: 'betting' } });
   });
@@ -24,7 +24,7 @@ describe('T022 strict coach API', () => {
     const fetch = vi.fn().mockResolvedValue(new Response(JSON.stringify({ run })));
     vi.stubGlobal('fetch', fetch);
     expect(await loadCoach(run.runId)).toEqual(run);
-    expect(fetch).toHaveBeenCalledWith(`/api/game/coach/${run.runId}`, expect.objectContaining({ cache: 'no-store' }));
+    expect(fetch).toHaveBeenCalledWith(`/api/games/poker/game/coach/${run.runId}`, expect.objectContaining({ cache: 'no-store' }));
   });
   it.each([400, 409, 429, 500])('never exposes server/provider message for HTTP %s', async status => {
     vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response(JSON.stringify({

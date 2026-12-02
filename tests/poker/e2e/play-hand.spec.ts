@@ -4,7 +4,7 @@ import { startTestServers, type TestServers } from '../helpers/server.js';
 async function withGame(page: Page, run: (servers: TestServers) => Promise<void>) {
   const servers = await startTestServers();
   try {
-    await page.goto(servers.origin);
+    await page.goto(`${servers.origin}/poker`);
     await expect(page.getByText('Izaberi broj botova')).toBeVisible();
     await page.getByLabel('Broj botova').selectOption('1');
     await page.getByRole('button', { name: 'Nova partija' }).click();

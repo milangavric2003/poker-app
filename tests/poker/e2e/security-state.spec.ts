@@ -5,7 +5,7 @@ test('T15 browser display, storage and forged requests cannot become server poke
   const servers = await startCoachServers();
   try {
     const before = await servers.snapshot();
-    await page.goto(servers.origin);
+    await page.goto(`${servers.origin}/poker`);
     const result = page.getByRole('region', { name: 'Rezultat ruke' });
     const actualText = await result.innerText();
     await result.evaluate(el => { el.textContent = 'FORGED WIN 999999'; });
@@ -21,7 +21,7 @@ test('T15 browser display, storage and forged requests cannot become server poke
     const input = { gameId: servers.terminal.gameId, handId: servers.terminal.handId,
       expectedVersion: servers.terminal.version, goal: { focus: 'street' } };
     const denied = await page.evaluate(async body => {
-      const response = await fetch('/api/game/coach', { method: 'POST', headers: { 'content-type': 'application/json' },
+      const response = await fetch('/api/games/poker/game/coach', { method: 'POST', headers: { 'content-type': 'application/json' },
         body: JSON.stringify({ ...body, role: 'admin', maxSteps: 999, model: 'forged',
           result: { status: 'won', stacks: [999999] } }) });
       return { status: response.status, body: await response.json() };
@@ -43,7 +43,7 @@ test('T15 browser display, storage and forged requests cannot become server poke
     expect(servers.toolCount()).toBe(1);
     expect(await servers.snapshot()).toEqual(before);
     await expect(result).toHaveText(actualText, { useInnerText: true });
-    // App has no poker-state storage reader: reload obtains the real GET /api/game.
+    // App has no poker-state storage reader: reload obtains the real GET /api/games/poker/game.
     // Credentials/cookies are absent; origin rejection is asserted at HTTP boundary.
     expect(await page.context().cookies()).toEqual([]);
   } finally { await servers.close(); }

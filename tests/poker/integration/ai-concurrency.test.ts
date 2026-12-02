@@ -35,11 +35,11 @@ describe('AI cancellation, CAS and non-blocking reads (AIAC05/14/16, SC-010)', (
   it('serves GET before a pending provider resolves', async () => {
     const provider = new FakeAiProvider([{ kind: 'pending', id: 'pending-read' }]);
     const app = buildApp(dependencies(provider)); apps.push(app);
-    await app.inject({ method: 'POST', url: '/api/game', headers: {
+    await app.inject({ method: 'POST', url: '/api/games/poker/game', headers: {
       'if-none-match': '*', 'content-type': 'application/json' }, payload: { botCount: 3, aiMode: true } });
     await waitForCall(provider);
-    const read = await app.inject('/api/game');
-    const usageRead = await app.inject('/api/ai/usage');
+    const read = await app.inject('/api/games/poker/game');
+    const usageRead = await app.inject('/api/games/poker/ai/usage');
     expect(read.statusCode).toBe(200);
     expect(usageRead.statusCode).toBe(200);
     expect(usageRead.json().usage).toBeDefined();
@@ -50,17 +50,17 @@ describe('AI cancellation, CAS and non-blocking reads (AIAC05/14/16, SC-010)', (
   it('replacement aborts the old signal and ignores its late callback', async () => {
     const provider = new FakeAiProvider([{ kind: 'pending', id: 'old' }]);
     const app = buildApp(dependencies(provider)); apps.push(app);
-    const created = (await app.inject({ method: 'POST', url: '/api/game', headers: {
+    const created = (await app.inject({ method: 'POST', url: '/api/games/poker/game', headers: {
       'if-none-match': '*', 'content-type': 'application/json' }, payload: { botCount: 3, aiMode: true } })).json().game;
     await waitForCall(provider);
     const oldSignal = provider.calls[0]!.signal;
-    const replacement = (await app.inject({ method: 'POST', url: '/api/game', headers: {
+    const replacement = (await app.inject({ method: 'POST', url: '/api/games/poker/game', headers: {
       'if-match': `"${created.gameId}:${created.version}"`, 'content-type': 'application/json' },
       payload: { botCount: 1, aiMode: false } })).json().game;
     expect(oldSignal.aborted).toBe(true);
     provider.resolve('old', legalBotProposal(provider.calls[0]!.context as BotDecisionContext));
     await flush();
-    const current = (await app.inject('/api/game')).json().game;
+    const current = (await app.inject('/api/games/poker/game')).json().game;
     expect(current.gameId).toBe(replacement.gameId);
     expect(current.version).toBe(replacement.version);
   });

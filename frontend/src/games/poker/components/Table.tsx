@@ -1,6 +1,6 @@
 import type { GameView, PublicEvent } from '../../../../../shared/games/poker/contracts';
 import { ChipAmount } from './ChipAmount';
-import { PlayingCard } from './PlayingCard';
+import { PlayingCard } from '../../../ui/PlayingCard';
 import { PlayerSeat } from './PlayerSeat';
 
 function eventText(event: PublicEvent): string {

@@ -1,0 +1,8 @@
+/* Playing card used by every card game (see PlayingCard.tsx). */
+.card { position: relative; display: inline-flex; flex: 0 0 auto; align-items: center; justify-content: center; width: 44px; height: 62px; border: 1px solid #c7c7b8; border-radius: 6px; background: linear-gradient(135deg, #fffdf4, #e8e7db); color: #202b36; box-shadow: 0 2px 4px #001a1e66; line-height: 1; }
+.card-red { color: #ac2639; }
+.card-corner { position: absolute; left: 3px; top: 4px; font-size: 11px; font-weight: 800; letter-spacing: -.5px; }
+.card-corner-bottom { left: auto; top: auto; right: 3px; bottom: 4px; transform: rotate(180deg); }
+.card-pip { font-family: Georgia, serif; font-size: 26px; }
+.card-back { padding: 3px; background: #e9e6d3; border-color: #b8c6b5; }
+.card-back-pattern { display: grid; place-items: center; width: 100%; height: 100%; border: 1px solid #76988e; border-radius: 3px; color: #d5d5b8; font: bold 10px "Courier New", monospace; background: repeating-linear-gradient(45deg, #193b40 0, #193b40 3px, #285153 3px, #285153 4px); }

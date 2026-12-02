@@ -14,12 +14,12 @@ function makeApp() {
 }
 afterEach(async () => { await Promise.all(apps.splice(0).map(app => app.close())); });
 async function create(app: FastifyInstance) {
-  const response = await app.inject({ method: 'POST', url: '/api/game',
+  const response = await app.inject({ method: 'POST', url: '/api/games/poker/game',
     headers: { 'if-none-match': '*' }, payload: { botCount: 1 } });
   return GameResponseSchema.parse(response.json()).game!;
 }
 async function action(app: FastifyInstance, game: GameView, type: 'call'|'check') {
-  const response = await app.inject({ method: 'POST', url: '/api/game/actions', payload: {
+  const response = await app.inject({ method: 'POST', url: '/api/games/poker/game/actions', payload: {
     gameId: game.gameId, handId: game.handId, expectedVersion: game.version, type } });
   return GameResponseSchema.parse(response.json()).game!;
 }
@@ -51,7 +51,7 @@ describe('T027/T028 session lifecycle', () => {
   });
   it('prenosi stackove, rotira heads-up blindove i čuva samo poslednji rezultat', async () => {
     const app = makeApp(); const finished = await complete(app);
-    const response = await app.inject({ method: 'POST', url: '/api/game/next-hand', payload: {
+    const response = await app.inject({ method: 'POST', url: '/api/games/poker/game/next-hand', payload: {
       gameId: finished.gameId, handId: finished.handId, expectedVersion: finished.version } });
     expect(response.statusCode).toBe(200);
     const game = GameResponseSchema.parse(response.json()).game!;
@@ -82,23 +82,23 @@ describe('T027/T028 session lifecycle', () => {
 
   it('odbija prerani i dupli next-hand bez mutacije', async () => {
     const app = makeApp(); const initial = await create(app);
-    const early = await app.inject({ method: 'POST', url: '/api/game/next-hand', payload: {
+    const early = await app.inject({ method: 'POST', url: '/api/games/poker/game/next-hand', payload: {
       gameId: initial.gameId, handId: initial.handId, expectedVersion: initial.version } });
     expect(early.statusCode).toBe(409);
     const finished = await complete(makeApp());
     const owner = apps.at(-1)!;
     const body = { gameId: finished.gameId, handId: finished.handId, expectedVersion: finished.version };
-    expect((await owner.inject({ method: 'POST', url: '/api/game/next-hand', payload: body })).statusCode).toBe(200);
-    expect((await owner.inject({ method: 'POST', url: '/api/game/next-hand', payload: body })).statusCode).toBe(409);
+    expect((await owner.inject({ method: 'POST', url: '/api/games/poker/game/next-hand', payload: body })).statusCode).toBe(200);
+    expect((await owner.inject({ method: 'POST', url: '/api/games/poker/game/next-hand', payload: body })).statusCode).toBe(409);
   });
 
   it('reset vraća početne stackove, a nov proces nema memorijsko stanje', async () => {
     const app = makeApp(); const finished = await complete(app);
-    const reset = await app.inject({ method: 'POST', url: '/api/game',
+    const reset = await app.inject({ method: 'POST', url: '/api/games/poker/game',
       headers: { 'if-match': `"${finished.gameId}:${finished.version}"` }, payload: { botCount: 1 } });
     expect(GameResponseSchema.parse(reset.json()).game!.players.map(player => player.stack)).toEqual([995,990]);
     const fresh = makeApp();
-    expect(GameResponseSchema.parse((await fresh.inject('/api/game')).json()).game).toBeNull();
+    expect(GameResponseSchema.parse((await fresh.inject('/api/games/poker/game')).json()).game).toBeNull();
   });
 
   it('stvarni settlement postavlja won i terminalni session odbija next-hand', () => {
@@ -148,14 +148,14 @@ describe('T027/T028 session lifecycle', () => {
       beforeNextHandCommit: () => { if (shouldFail) throw new Error('fixture fault'); } });
     apps.push(app);
     const finished = await complete(app);
-    const before = await app.inject('/api/game');
-    const response = await app.inject({ method: 'POST', url: '/api/game/next-hand', payload: {
+    const before = await app.inject('/api/games/poker/game');
+    const response = await app.inject({ method: 'POST', url: '/api/games/poker/game/next-hand', payload: {
       gameId: finished.gameId, handId: finished.handId, expectedVersion: finished.version } });
     expect(response.statusCode).toBe(500);
-    const after = await app.inject('/api/game');
+    const after = await app.inject('/api/games/poker/game');
     expect(after.json()).toEqual(before.json());
     shouldFail = false;
-    const retry = await app.inject({ method: 'POST', url: '/api/game/next-hand', payload: {
+    const retry = await app.inject({ method: 'POST', url: '/api/games/poker/game/next-hand', payload: {
       gameId: finished.gameId, handId: finished.handId, expectedVersion: finished.version } });
     expect(retry.statusCode).toBe(200);
     const retried = GameResponseSchema.parse(retry.json()).game!;

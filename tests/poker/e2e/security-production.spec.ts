@@ -24,13 +24,13 @@ test('T16 startup: schemas validate without eval probes under production CSP', a
   });
   const servers = await securityProductionServer();
   try {
-    await page.goto(servers.origin);
+    await page.goto(`${servers.origin}/poker`);
     await page.getByLabel('Broj botova').selectOption('1');
     await page.getByRole('button', { name: 'Nova partija', exact: true }).click();
     await page.getByRole('button', { name: /All-in/i }).click();
     await expect(page.getByText(/Pobeda u partiji|Poraz u partiji/)).toBeVisible();
-    const before = await (await page.request.get(`${servers.origin}/api/game`)).json();
-    const invalid = await page.request.post(`${servers.origin}/api/game/coach`, { data: {
+    const before = await (await page.request.get(`${servers.origin}/api/games/poker/game`)).json();
+    const invalid = await page.request.post(`${servers.origin}/api/games/poker/game/coach`, { data: {
       gameId: before.game.gameId, handId: before.game.handId, expectedVersion: before.game.version,
       goal: { focus: 'street' }, maxSteps: 999,
     } });
@@ -42,7 +42,7 @@ test('T16 startup: schemas validate without eval probes under production CSP', a
       .toHaveText('Coaching je završen.');
     expect(servers.provider.agentCalls).toHaveLength(2);
     expect(servers.executions).toHaveLength(1);
-    expect(await (await page.request.get(`${servers.origin}/api/game`)).json()).toEqual(before);
+    expect(await (await page.request.get(`${servers.origin}/api/games/poker/game`)).json()).toEqual(before);
     const normalViolations = await page.evaluate(() => Reflect.get(window, '__w08StartupViolations'));
     console.log('T16 normal startup', JSON.stringify({ normalViolations, providerSteps: 2, realTools: 1 }));
     expect(normalViolations).toEqual([]);
@@ -89,7 +89,7 @@ test('T16 initial: production CSP blocks an available second-origin script', asy
     expect(await control.evaluate(marker => Reflect.get(window, marker), securityInputs.marker)).toBe(true);
     await control.close();
 
-    const response = await page.goto(servers.origin);
+    const response = await page.goto(`${servers.origin}/poker`);
     await expect(page.getByLabel('Broj botova')).toBeVisible();
     await page.getByLabel('Broj botova').selectOption('1');
     await page.getByRole('button', { name: 'Nova partija' }).click();
@@ -133,7 +133,7 @@ test('T16 initial: production CSP blocks an available second-origin script', asy
     expect(assets.some(url => url.endsWith('.css'))).toBe(true);
     await page.getByRole('button', { name: /All-in/i }).click();
     await expect(page.getByText(/Pobeda u partiji|Poraz u partiji/)).toBeVisible();
-    const before = await (await page.request.get(`${servers.origin}/api/game`)).json();
+    const before = await (await page.request.get(`${servers.origin}/api/games/poker/game`)).json();
     await page.getByRole('combobox', { name: 'Coaching cilj' }).selectOption('street');
     await page.getByRole('button', { name: 'Pokreni coaching' }).click();
     const coach = page.getByRole('region', { name: 'Coaching partije' });
@@ -141,13 +141,13 @@ test('T16 initial: production CSP blocks an available second-origin script', asy
     await expect(coach).toContainText('Pregled dostupnih odluka.');
     expect(servers.provider.agentCalls).toHaveLength(2);
     expect(servers.executions).toHaveLength(1);
-    const pollRun = await page.request.get(`${servers.origin}/api/game/coach/${servers.provider.agentCalls[0]!.request.runId}`);
-    const bad = await page.request.post(`${servers.origin}/api/game/coach`, { data: {} });
+    const pollRun = await page.request.get(`${servers.origin}/api/games/poker/game/coach/${servers.provider.agentCalls[0]!.request.runId}`);
+    const bad = await page.request.post(`${servers.origin}/api/games/poker/game/coach`, { data: {} });
     expect(bad.status()).toBe(400);
-    const usage = await page.request.get(`${servers.origin}/api/ai/usage`);
+    const usage = await page.request.get(`${servers.origin}/api/games/poker/ai/usage`);
     expect(JSON.stringify({ poll: await pollRun.text(), failure: await bad.text(), usage: await usage.text(),
       model: servers.provider.agentCalls, events: servers.events.read(), html: await page.content() })).not.toContain(securitySentinel);
-    expect(await (await page.request.get(`${servers.origin}/api/game`)).json()).toEqual(before);
+    expect(await (await page.request.get(`${servers.origin}/api/games/poker/game`)).json()).toEqual(before);
     await page.setViewportSize({ width: 390, height: 844 });
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
     console.log('T16 functionality', JSON.stringify({ assets, providerSteps: 2, realTools: 1,

@@ -16,10 +16,10 @@ export async function startCoachServers() {
     coachExecuteTool: (...args) => { tools++; return getDecisionEvidence(...args); } });
   let frontend: ViteDevServer | undefined;
   try {
-    const created = await backend.inject({ method: 'POST', url: '/api/game',
+    const created = await backend.inject({ method: 'POST', url: '/api/games/poker/game',
       headers: { 'if-none-match': '*' }, payload: { botCount: 1 } });
     const game = GameResponseSchema.parse(created.json()).game!;
-    const finished = await backend.inject({ method: 'POST', url: '/api/game/actions', payload: {
+    const finished = await backend.inject({ method: 'POST', url: '/api/games/poker/game/actions', payload: {
       gameId: game.gameId, handId: game.handId, expectedVersion: game.version, type: 'all_in',
     } });
     const terminal = GameResponseSchema.parse(finished.json()).game!;
@@ -32,8 +32,8 @@ export async function startCoachServers() {
     } });
     await frontend.listen();
     return { origin: 'http://127.0.0.1:5173', provider, terminal, toolCount: () => tools,
-      status: async (runId: string) => CoachResponseSchema.parse((await backend.inject(`/api/game/coach/${runId}`)).json()).run,
-      snapshot: async () => (await backend.inject('/api/game')).json(),
+      status: async (runId: string) => CoachResponseSchema.parse((await backend.inject(`/api/games/poker/game/coach/${runId}`)).json()).run,
+      snapshot: async () => (await backend.inject('/api/games/poker/game')).json(),
       close: async () => { await frontend?.close(); await backend.close(); } };
   } catch (error) { await frontend?.close(); await backend.close(); throw error; }
 }

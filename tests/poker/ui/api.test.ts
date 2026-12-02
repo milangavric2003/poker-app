@@ -42,7 +42,7 @@ describe('frontend API', () => {
     vi.stubGlobal('fetch', fetchMock);
 
     await createGame(1, game);
-    expect(fetchMock).toHaveBeenCalledWith('/api/game', expect.objectContaining({
+    expect(fetchMock).toHaveBeenCalledWith('/api/games/poker/game', expect.objectContaining({
       method: 'POST', headers: expect.objectContaining({ 'If-Match': `"${game.gameId}:${game.version}"` }),
     }));
   });

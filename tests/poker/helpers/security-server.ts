@@ -4,6 +4,7 @@ import { build, preview, type PreviewServer } from 'vite';
 import { SecurityEvents } from '../../../backend/src/games/poker/security/events.js';
 import { buildApp, productionAiDependencies } from '../../../backend/src/app.js';
 import { registerRoutes } from '../../../backend/src/games/poker/routes.js';
+import { gameApiPrefix } from '../../../shared/platform/games.js';
 import { securityFixture, securityInputs } from './security-fixtures.js';
 import type { FakeAiStep } from './fake-ai-provider.js';
 
@@ -11,7 +12,7 @@ import type { FakeAiStep } from './fake-ai-provider.js';
 export function securityServer(steps: FakeAiStep[] = []) {
   const fixture = securityFixture(steps);
   const app = Fastify();
-  registerRoutes(app, fixture.session);
+  void app.register(async scope => registerRoutes(scope, fixture.session), { prefix: gameApiPrefix('poker') });
   return { ...fixture, app };
 }
 

@@ -4,8 +4,8 @@ import { loadAiConfig } from '../../../backend/src/games/poker/ai/config.js';
 import { getDecisionEvidence } from '../../../backend/src/games/poker/agent/tools.js';
 import { CoachResponseSchema } from '../../../shared/games/poker/contracts.js';
 import { processUsageStore } from '../../../backend/src/games/poker/ai/usage.js';
-import Fastify from 'fastify';
-import { registerRoutes } from '../../../backend/src/games/poker/routes.js';
+import { createPlatformApp } from '../../../backend/src/platform/app.js';
+import { pokerModuleForSession } from '../../../backend/src/games/poker/index.js';
 import { FakeAiProvider, type FakeAiStep } from '../helpers/fake-ai-provider.js';
 import { ac23Deck, sequenceRandom } from '../helpers/fixtures.js';
 
@@ -71,11 +71,11 @@ describe('T019 session coach ownership', () => {
       toolExecutionCount: 1, retryCount: 0, modelFallbackCount: 0 });
     expect(recorded.coach.attempts.reduce((sum, row) => sum + row.count, 0)).toBe(2);
     for (let i = 0; i < 3; i++) h.session.coachStatus(started.runId);
-    const app = Fastify(); registerRoutes(app, h.session);
+    const app = createPlatformApp([pokerModuleForSession(h.session)]);
     try {
       for (let i = 0; i < 3; i++) {
-        expect((await app.inject('/api/ai/usage')).json().usage).toEqual(recorded);
-        await app.inject(`/api/game/coach/${started.runId}`);
+        expect((await app.inject('/api/games/poker/ai/usage')).json().usage).toEqual(recorded);
+        await app.inject(`/api/games/poker/game/coach/${started.runId}`);
       }
     } finally { await app.close(); }
     expect(processUsageStore.snapshot()).toEqual(recorded);

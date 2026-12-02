@@ -6,7 +6,7 @@ test.use({ viewport: { width: 1280, height: 720 } });
 test('pet botova: raspored, semantika i tastatura ostaju dostupni na 1280x720', async ({ page }) => {
   const servers = await startTestServers();
   try {
-    await page.goto(servers.origin);
+    await page.goto(`${servers.origin}/poker`);
     await page.getByLabel('Broj botova').selectOption('5');
     await page.getByRole('button', { name: 'Nova partija' }).focus();
     await page.keyboard.press('Enter');
@@ -52,7 +52,7 @@ test('pet botova: raspored, semantika i tastatura ostaju dostupni na 1280x720', 
 test('jedan bot: rezultat ruke se objavljuje čitaču ekrana', async ({ page }) => {
   const servers = await startTestServers();
   try {
-    await page.goto(servers.origin);
+    await page.goto(`${servers.origin}/poker`);
     await page.getByLabel('Broj botova').selectOption('1');
     await page.getByRole('button', { name: 'Nova partija' }).click();
     await page.getByRole('button', { name: 'Fold' }).focus();

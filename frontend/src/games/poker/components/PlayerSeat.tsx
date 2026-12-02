@@ -1,6 +1,6 @@
 import type { GameView } from '../../../../../shared/games/poker/contracts';
 import { ChipAmount } from './ChipAmount';
-import { PlayingCard } from './PlayingCard';
+import { PlayingCard } from '../../../ui/PlayingCard';
 
 const statuses = { active: 'U ruci', folded: 'Fold', all_in: 'All-in', eliminated: 'Eliminisan' };
 

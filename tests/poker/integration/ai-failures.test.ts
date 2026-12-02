@@ -24,7 +24,7 @@ function makeApp(provider: FakeAiProvider, configured = true) {
 }
 
 async function start(app: FastifyInstance): Promise<GameView> {
-  const response = await app.inject({ method: 'POST', url: '/api/game', headers: {
+  const response = await app.inject({ method: 'POST', url: '/api/games/poker/game', headers: {
     'if-none-match': '*', 'content-type': 'application/json' }, payload: { botCount: 3, aiMode: true } });
   expect(response.statusCode).toBe(201);
   return GameResponseSchema.parse(response.json()).game!;
@@ -32,7 +32,7 @@ async function start(app: FastifyInstance): Promise<GameView> {
 
 async function settled(app: FastifyInstance): Promise<GameView> {
   for (let attempt = 0; attempt < 100; attempt++) {
-    const game = GameResponseSchema.parse((await app.inject('/api/game')).json()).game!;
+    const game = GameResponseSchema.parse((await app.inject('/api/games/poker/game')).json()).game!;
     if (game.ai.lastBotOutcome && game.ai.active === null) return game;
     // Advance the injected AI clock, independent of the host's timer resolution.
     clocks.get(app)!.advance(10);
@@ -73,7 +73,7 @@ describe('offline AI recovery (FR-012, AIAC03–AIAC09)', () => {
       expect(provider.callCount).toBe(attempts);
       expect(game.version).toBe(initial.version + 1);
       expect(game.ai.lastBotOutcome).toMatchObject({ outcome: 'local_fallback', attemptCount: attempts });
-      const usage = (await app.inject('/api/ai/usage')).json().usage;
+      const usage = (await app.inject('/api/games/poker/ai/usage')).json().usage;
       expect(usage.logical).toEqual([{ purpose: 'bot', initialModel: 'gemini-3.8-flash',
         finalOutcome: 'local_fallback', count: 1 }]);
       expect(usage.attempts.flatMap((row: { outcome: string; count: number }) =>
@@ -102,7 +102,7 @@ describe('offline AI recovery (FR-012, AIAC03–AIAC09)', () => {
         await new Promise<void>(resolve => setImmediate(resolve));
       }
       expect(provider.callCount).toBe(2);
-      const waiting = GameResponseSchema.parse((await app.inject('/api/game')).json()).game!;
+      const waiting = GameResponseSchema.parse((await app.inject('/api/games/poker/game')).json()).game!;
       expect(waiting.ai.active).toMatchObject({ status, attemptCount: 1, model });
       provider.resolve(status, legalBotProposal(provider.calls[1]!.context as Parameters<typeof legalBotProposal>[0]));
       await settled(app);

@@ -3,7 +3,8 @@ import { createGeminiProvider } from '../../../backend/src/games/poker/ai/provid
 import type { AgentStepRequest } from '../../../backend/src/games/poker/ai/types.js';
 import { GameSession } from '../../../backend/src/games/poker/session.js';
 import { loadAiConfig } from '../../../backend/src/games/poker/ai/config.js';
-import { registerRoutes } from '../../../backend/src/games/poker/routes.js';
+import { createPlatformApp } from '../../../backend/src/platform/app.js';
+import { pokerModuleForSession } from '../../../backend/src/games/poker/index.js';
 import { CoachResponseSchema } from '../../../shared/games/poker/contracts.js';
 import Fastify from 'fastify';
 import { ac23Deck, sequenceRandom } from '../helpers/fixtures.js';
@@ -78,11 +79,11 @@ describe('safe coach output diagnostics T034', () => {
     let game = session.create(1);
     game = session.action({ gameId: game.gameId, handId: game.hand.handId, expectedVersion: game.version, type: 'all_in' });
     const before = JSON.stringify(game);
-    const app = Fastify({ logger: false }); registerRoutes(app, session); apps.push(app);
-    const started = await app.inject({ method: 'POST', url: '/api/game/coach', payload: {
+    const app = createPlatformApp([pokerModuleForSession(session)]); apps.push(app);
+    const started = await app.inject({ method: 'POST', url: '/api/games/poker/game/coach', payload: {
       gameId: game.gameId, handId: game.hand.handId, expectedVersion: game.version, goal: { focus: 'betting' } } });
     for (let i = 0; i < 100; i++) await Promise.resolve();
-    const response = await app.inject(`/api/game/coach/${started.json().run.runId}`);
+    const response = await app.inject(`/api/games/poker/game/coach/${started.json().run.runId}`);
     expect(response.statusCode).toBe(200);
     const parsed = CoachResponseSchema.parse(response.json());
     expect(parsed.run).toMatchObject({ status: 'failed', failureCategory: 'invalid_structured_response',

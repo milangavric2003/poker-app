@@ -18,10 +18,15 @@ komentari u kodu i commit poruke mogu biti na engleskom.
 
 Pre veće izmene pročitaj [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md). Ukratko:
 
+- Spisak igara je `GAME_CATALOG` u `shared/platform/games.ts`. Lobi je na `/`,
+  igra na `/<id>`, a API serverske igre na `/api/games/<id>/*`.
 - Svaka igra živi u `games/<id>/`, i to u `backend/src`, `frontend/src`,
-  `shared/games`, `tests` i po potrebi `scripts`.
+  `shared/games`, `tests` i po potrebi `scripts`. Koraci za novu igru su u
+  arhitekturi („Kako dodati novu igru”).
 - Igra ne importuje kod druge igre. Zajednički kod ide u platformu
-  (`backend/src/platform`, `frontend/src/ui`), koja tek nastaje.
+  (`backend/src/platform`, `frontend/src/platform`) ili u UI kit (`frontend/src/ui`).
+- Pravila koja važe za ceo API (origin, JSON, oblik greške, `no-store`) žive samo
+  u `backend/src/platform/app.ts`; igra ih ne ponavlja.
 - Pravila igre (engine) su čist TypeScript, nezavisan od HTTP-a, React-a i AI-ja.
 - Server-authoritative igre (npr. poker): backend je jedini autoritet nad stanjem,
   a klijent dobija samo javni pogled (`*View`), bez skrivenih podataka.

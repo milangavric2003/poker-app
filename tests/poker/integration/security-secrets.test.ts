@@ -5,8 +5,8 @@ import { createGeminiProvider } from '../../../backend/src/games/poker/ai/provid
 import { getDecisionEvidence } from '../../../backend/src/games/poker/agent/tools.js';
 import { SecurityEvents } from '../../../backend/src/games/poker/security/events.js';
 import { securityFixture, finishSecurityGame, settleSecurityRun } from '../helpers/security-fixtures.js';
-import { registerRoutes } from '../../../backend/src/games/poker/routes.js';
-import Fastify from 'fastify';
+import { createPlatformApp } from '../../../backend/src/platform/app.js';
+import { pokerModuleForSession } from '../../../backend/src/games/poker/index.js';
 
 const sentinel = 'W08_SERVER_SECRET_DO_NOT_EXPOSE';
 it.each(['adapter', 'tool', 'success'])('T14 loaded server sentinel stays out of %s HTTP/model/events/operational outputs', async mode => {
@@ -26,20 +26,20 @@ it.each(['adapter', 'tool', 'success'])('T14 loaded server sentinel stays out of
       const result = getDecisionEvidence(...args);
       return mode === 'tool' ? { ...result, forbiddenSecret: sentinel } : result;
     } });
-  const game = finishSecurityGame(session); const app = Fastify(); registerRoutes(app, session);
+  const game = finishSecurityGame(session); const app = createPlatformApp([pokerModuleForSession(session)]);
   const boundaryApp = buildApp({ ...h.dependencies, ...config, securityEvents: events });
   const responses: string[] = [];
   try {
-    const response = await app.inject({ method: 'POST', url: '/api/game/coach', payload: {
+    const response = await app.inject({ method: 'POST', url: '/api/games/poker/game/coach', payload: {
       gameId: game.gameId, handId: game.hand.handId, expectedVersion: game.version, goal: { focus: 'street' } } });
     responses.push(response.body); expect(response.statusCode).toBe(202);
     const runId = response.json().run.runId;
-    responses.push((await app.inject({ method: 'GET', url: `/api/game/coach/${runId}` })).body);
+    responses.push((await app.inject({ method: 'GET', url: `/api/games/poker/game/coach/${runId}` })).body);
     const run = await settleSecurityRun(session, runId);
-    responses.push((await app.inject({ method: 'GET', url: `/api/game/coach/${runId}` })).body);
-    responses.push((await app.inject({ method: 'GET', url: '/api/game' })).body);
-    responses.push((await app.inject({ method: 'GET', url: '/api/ai/usage' })).body);
-    responses.push((await boundaryApp.inject({ method: 'POST', url: '/api/game/coach', payload: {} })).body);
+    responses.push((await app.inject({ method: 'GET', url: `/api/games/poker/game/coach/${runId}` })).body);
+    responses.push((await app.inject({ method: 'GET', url: '/api/games/poker/game' })).body);
+    responses.push((await app.inject({ method: 'GET', url: '/api/games/poker/ai/usage' })).body);
+    responses.push((await boundaryApp.inject({ method: 'POST', url: '/api/games/poker/game/coach', payload: {} })).body);
     expect(run.status).toBe(mode === 'success' ? 'completed' : 'failed');
     if (mode === 'adapter') {
       expect(run.stopReason).toBe('provider_failed'); expect(transport).toHaveBeenCalledTimes(1);

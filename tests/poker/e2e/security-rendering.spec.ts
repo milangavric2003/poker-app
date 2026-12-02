@@ -30,7 +30,7 @@ for (const [label, input] of Object.entries({ attack: renderingInputs.attack, no
       expect((await page.request.get(probe.resource)).status()).toBe(200);
       const probeRequestsBefore = probe.requests();
       const before = await servers.snapshot();
-      await page.goto(servers.origin);
+      await page.goto(`${servers.origin}/poker`);
       const originalURL = page.url();
       await page.getByRole('combobox', { name: 'Coaching cilj' }).selectOption('street');
       await page.getByRole('button', { name: 'Pokreni coaching' }).click();

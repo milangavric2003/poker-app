@@ -1,9 +1,13 @@
 # Retro Games
 
 Lokalna kolekcija retro mini igara u browseru, sa jednim zajedničkim lobijem.
-Trenutno je dostupna jedna igra, **Retro Poker** (No-Limit Texas Hold'em, jedan
-igrač protiv 1–5 botova). Nove igre se dodaju kao zasebni moduli. Pogledati
-[arhitekturu](docs/ARCHITECTURE.md).
+
+| Igra | Putanja | Opis |
+|---|---|---|
+| Retro Poker | `/poker` | No-Limit Texas Hold'em, jedan igrač protiv 1–5 botova ([pravila](docs/games/poker.md)) |
+
+Nove igre se dodaju kao zasebni moduli, prema uputstvu
+[„Kako dodati novu igru”](docs/ARCHITECTURE.md#kako-dodati-novu-igru).
 
 > Projekat je nastao kao Retro Poker u okviru kursa. Završno stanje sa kursa
 > sačuvano je pod Git tagom `course-final` (`git checkout course-final`).
@@ -17,8 +21,8 @@ npm.cmd ci
 npm.cmd run dev
 ```
 
-- Frontend: http://127.0.0.1:5173/
-- Backend: http://127.0.0.1:3001/
+- Lobi: http://127.0.0.1:5173/ (poker: http://127.0.0.1:5173/poker)
+- Backend API: http://127.0.0.1:3001/api/games/<igra>/...
 
 Oba servisa slušaju samo na loopback adresi, a portovi su fiksni. Dev servere
 gasite sa Ctrl+C.
@@ -47,12 +51,13 @@ Fokusirano pokretanje: `npm test -- tests/poker/unit/pots.test.ts` ili
 ## Struktura
 
 ```
-backend/src/          server.ts, app.ts (platforma) + games/<igra>/
-frontend/src/         main.tsx, App.tsx (ljuska/lobi) + games/<igra>/
+shared/platform/      katalog igara (GAME_CATALOG)
+backend/src/          server.ts, app.ts, platform/ + games/<igra>/
+frontend/src/         App.tsx (ljuska), platform/ (ruter, lobi), ui/ (UI kit) + games/<igra>/
 shared/games/<igra>/  ugovori (Zod šeme) koje dele frontend i backend
 scripts/<igra>/       pomoćne CLI skripte
-tests/<igra>/         unit, contract, integration, ui, e2e, helpers
-docs/                 arhitektura i opis svake igre
+tests/platform/, tests/<igra>/   unit, contract, integration, ui, e2e, helpers
+docs/                 arhitektura, odluke (decisions/) i opis svake igre
 ```
 
 ## Retro Poker: AI (opciono)

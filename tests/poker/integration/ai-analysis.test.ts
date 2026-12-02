@@ -1,8 +1,9 @@
-import Fastify, { type FastifyInstance } from 'fastify';
-import { afterEach, describe, expect, it } from 'vitest';
+import type { FastifyInstance } from 'fastify';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { loadAiConfig } from '../../../backend/src/games/poker/ai/config.js';
 import { processUsageStore } from '../../../backend/src/games/poker/ai/usage.js';
-import { registerRoutes } from '../../../backend/src/games/poker/routes.js';
+import { createPlatformApp } from '../../../backend/src/platform/app.js';
+import { pokerModuleForSession } from '../../../backend/src/games/poker/index.js';
 import { GameSession } from '../../../backend/src/games/poker/session.js';
 import { toGameView } from '../../../backend/src/games/poker/view.js';
 import type { ProviderResult } from '../../../backend/src/games/poker/ai/types.js';
@@ -44,15 +45,14 @@ function terminalHarness(...steps: FakeAiStep[]) {
   if (!state.hand.result) throw new Error('Terminal fixture mora imati HandResult.');
   expect(state.hand.gameStatus).toBe('lost');
   expect(state.hand.result.gameStatus).toBe('lost');
-  const app = Fastify();
-  registerRoutes(app, session);
+  const app = createPlatformApp([pokerModuleForSession(session)]);
   apps.push(app);
   return { app, session, provider, clock, decisionRef: state.facts.decisions[0]!.decisionRef };
 }
 
 async function postAnalysis(app: FastifyInstance, suppliedGame?: ReturnType<typeof toGameView>) {
-  const game = suppliedGame ?? (await app.inject('/api/game')).json().game;
-  return app.inject({ method: 'POST', url: '/api/game/analysis',
+  const game = suppliedGame ?? (await app.inject('/api/games/poker/game')).json().game;
+  return app.inject({ method: 'POST', url: '/api/games/poker/game/analysis',
     headers: { 'content-type': 'application/json' }, payload: {
       gameId: game.gameId, handId: game.handId, expectedVersion: game.version,
     } });
@@ -61,7 +61,7 @@ async function postAnalysis(app: FastifyInstance, suppliedGame?: ReturnType<type
 async function waitForAnalysis(app: FastifyInstance, status: 'completed' | 'failed') {
   const deadline = Date.now() + 3000;
   while (Date.now() < deadline) {
-    const game = (await app.inject('/api/game')).json().game;
+    const game = (await app.inject('/api/games/poker/game')).json().game;
     if (game.ai.analysis.status === status) return game;
     await new Promise(resolve => setTimeout(resolve, 5));
   }
@@ -75,7 +75,7 @@ describe('analysis route read-only boundary (FR-016–FR-019, AIAC10–AIAC11)',
       botRandom: sequenceRandom(Array<number>(100).fill(0.9)),
       aiProvider: provider, aiConfig: loadAiConfig({ GEMINI_API_KEY: 'offline-test-placeholder' }) });
     session.create(1, false);
-    const app = Fastify(); registerRoutes(app, session); apps.push(app);
+    const app = createPlatformApp([pokerModuleForSession(session)]); apps.push(app);
     const before = toGameView(session.get()!);
     const response = await postAnalysis(app, before);
     expect(response.statusCode).toBe(409);
@@ -150,11 +150,11 @@ describe('analysis route read-only boundary (FR-016–FR-019, AIAC10–AIAC11)',
     expect((await postAnalysis(harness.app)).statusCode).toBe(202);
     for (let elapsed = 0; elapsed < 30000; elapsed += 250) {
       harness.clock.advance(250);
-      await harness.app.inject('/api/game');
+      await harness.app.inject('/api/games/poker/game');
       expect(pokerSnapshot(toGameView(harness.session.get()!))).toEqual(before);
       if (harness.session.get()!.ai.analysis.status === 'failed') break;
     }
-    const after = (await harness.app.inject('/api/game')).json().game;
+    const after = (await harness.app.inject('/api/games/poker/game')).json().game;
     expect(after.ai.analysis.status).toBe('failed');
     expect(after.ai.analysis.result).toBeNull();
     expect(harness.provider.callCount).toBe(2);
@@ -226,8 +226,8 @@ describe('analysis route read-only boundary (FR-016–FR-019, AIAC10–AIAC11)',
     expect(recorded.coach.runCount).toBe(0);
     expect(recorded.attempts[0]!.usage.totalTokens).toEqual({ knownCount: 0, missingCount: 2, sum: 0 });
     for (let i = 0; i < 3; i++) {
-      expect((await harness.app.inject('/api/ai/usage')).json().usage).toEqual(recorded);
-      await harness.app.inject('/api/game');
+      expect((await harness.app.inject('/api/games/poker/ai/usage')).json().usage).toEqual(recorded);
+      await harness.app.inject('/api/games/poker/game');
     }
     expect(processUsageStore.snapshot()).toEqual(recorded);
     expect(pokerSnapshot(second)).toEqual(pokerSnapshot(before));
@@ -235,9 +235,9 @@ describe('analysis route read-only boundary (FR-016–FR-019, AIAC10–AIAC11)',
 
   it('usage reset rejects late summary metrics but allows a new explicit generation', async () => {
     const harness = terminalHarness({ kind: 'pending', id: 'reset-summary' });
-    await postAnalysis(harness.app);
+    const dbg = await postAnalysis(harness.app); console.log("DBG", dbg.statusCode, dbg.body);
     const revision = processUsageStore.snapshot().revision;
-    expect((await harness.app.inject({ method: 'POST', url: '/api/ai/usage/reset',
+    expect((await harness.app.inject({ method: 'POST', url: '/api/games/poker/ai/usage/reset',
       payload: { expectedRevision: revision } })).statusCode).toBe(200);
     harness.provider.resolve('reset-summary', analysisResult(harness.decisionRef));
     const completed = await waitForAnalysis(harness.app, 'completed');
@@ -251,7 +251,9 @@ describe('analysis route read-only boundary (FR-016–FR-019, AIAC10–AIAC11)',
 
   it('replacement aborts analysis and its late callback cannot publish an old result', async () => {
     const harness = terminalHarness({ kind: 'pending', id: 'old-analysis' });
-    await postAnalysis(harness.app);
+    expect((await postAnalysis(harness.app)).statusCode).toBe(202);
+    // Dispatch is async after the 202; wait for the provider call instead of counting microtasks.
+    await vi.waitFor(() => expect(harness.provider.calls).toHaveLength(1));
     const signal = harness.provider.calls[0]!.signal;
     harness.session.create(1, false);
     const replacement = toGameView(harness.session.get()!);
@@ -263,10 +265,10 @@ describe('analysis route read-only boundary (FR-016–FR-019, AIAC10–AIAC11)',
   it('ignores a timed-out provider response after a newer analysis has completed', async () => {
     const harness = terminalHarness({ kind: 'pending', id: 'late-analysis' }, { kind: 'safety_refusal' });
     const before = pokerSnapshot(toGameView(harness.session.get()!));
-    await postAnalysis(harness.app);
+    const dbg = await postAnalysis(harness.app); console.log("DBG", dbg.statusCode, dbg.body);
     for (let elapsed = 0; elapsed < 30000 && harness.session.get()!.ai.analysis.status === 'generating'; elapsed += 250) {
       harness.clock.advance(250);
-      await harness.app.inject('/api/game');
+      await harness.app.inject('/api/games/poker/game');
     }
     const failed = await waitForAnalysis(harness.app, 'failed');
     expect(harness.provider.calls[0]!.signal.aborted).toBe(true);

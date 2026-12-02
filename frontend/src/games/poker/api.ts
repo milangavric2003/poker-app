@@ -1,6 +1,10 @@
 import { CoachResponseSchema, GameErrorSchema, GameResponseSchema, UsageResponseSchema,
   type CoachGoal, type CoachRunView, type GameView, type UsageDashboardView } from '../../../../shared/games/poker/contracts';
 
+import { gameApiPrefix } from '../../../../shared/platform/games';
+
+const API = gameApiPrefix('poker');
+
 export type ActionDraft =
   | { type: 'fold' | 'check' | 'call' | 'all_in' }
   | { type: 'bet' | 'raise'; amountTo: number };
@@ -50,18 +54,18 @@ async function requestCoach(path: string, init: RequestInit): Promise<CoachRunVi
   return parsed.data.run;
 }
 export async function startCoach(game: GameView, goal: CoachGoal, signal?: AbortSignal): Promise<CoachRunView> {
-  return requestCoach('/api/game/coach', { method: 'POST', headers: jsonHeaders, ...(signal ? { signal } : {}),
+  return requestCoach(`${API}/game/coach`, { method: 'POST', headers: jsonHeaders, ...(signal ? { signal } : {}),
     body: JSON.stringify({ gameId: game.gameId, handId: game.handId, expectedVersion: game.version, goal }) });
 }
 export async function loadCoach(runId: string, signal?: AbortSignal): Promise<CoachRunView> {
-  return requestCoach(`/api/game/coach/${encodeURIComponent(runId)}`, signal ? { signal } : {});
+  return requestCoach(`${API}/game/coach/${encodeURIComponent(runId)}`, signal ? { signal } : {});
 }
-export async function loadGame(): Promise<GameView | null> { return requestGame('/api/game'); }
+export async function loadGame(): Promise<GameView | null> { return requestGame(`${API}/game`); }
 
 export async function createGame(botCount: number, current: GameView | null, aiMode?: boolean): Promise<GameView> {
   const condition = current ? { 'If-Match': `"${current.gameId}:${current.version}"` } : { 'If-None-Match': '*' };
   const body = aiMode === undefined ? { botCount } : { botCount, aiMode };
-  const game = await requestGame('/api/game', { method: 'POST', headers: { ...jsonHeaders, ...condition },
+  const game = await requestGame(`${API}/game`, { method: 'POST', headers: { ...jsonHeaders, ...condition },
     body: JSON.stringify(body) });
   if (!game) throw new ApiError('Server nije vratio novu partiju.');
   return game;
@@ -69,21 +73,21 @@ export async function createGame(botCount: number, current: GameView | null, aiM
 
 export async function sendAction(game: GameView, action: ActionDraft): Promise<GameView> {
   const body = { gameId: game.gameId, handId: game.handId, expectedVersion: game.version, ...action };
-  const next = await requestGame('/api/game/actions', { method: 'POST', headers: jsonHeaders, body: JSON.stringify(body) });
+  const next = await requestGame(`${API}/game/actions`, { method: 'POST', headers: jsonHeaders, body: JSON.stringify(body) });
   if (!next) throw new ApiError('Server nije vratio stanje partije.');
   return next;
 }
 
 export async function nextHand(game: GameView): Promise<GameView> {
   const body = { gameId: game.gameId, handId: game.handId, expectedVersion: game.version };
-  const next = await requestGame('/api/game/next-hand', { method: 'POST', headers: jsonHeaders, body: JSON.stringify(body) });
+  const next = await requestGame(`${API}/game/next-hand`, { method: 'POST', headers: jsonHeaders, body: JSON.stringify(body) });
   if (!next) throw new ApiError('Server nije vratio sledeću ruku.');
   return next;
 }
 
 export async function requestAnalysis(game: GameView): Promise<GameView> {
   const body = { gameId: game.gameId, handId: game.handId, expectedVersion: game.version };
-  const next = await requestGame('/api/game/analysis', { method: 'POST', headers: jsonHeaders, body: JSON.stringify(body) });
+  const next = await requestGame(`${API}/game/analysis`, { method: 'POST', headers: jsonHeaders, body: JSON.stringify(body) });
   if (!next) throw new ApiError('Server nije vratio stanje analize.');
   return next;
 }
@@ -91,12 +95,12 @@ export async function requestAnalysis(game: GameView): Promise<GameView> {
 export type { UsageDashboardView };
 
 export async function loadUsage(): Promise<UsageDashboardView> {
-  const parsed = UsageResponseSchema.safeParse(await fetchJson('/api/ai/usage'));
+  const parsed = UsageResponseSchema.safeParse(await fetchJson(`${API}/ai/usage`));
   if (!parsed.success) throw new ApiError('Nevažeći odgovor servera.');
   return parsed.data.usage;
 }
 export async function resetUsage(expectedRevision: number): Promise<UsageDashboardView> {
-  const parsed = UsageResponseSchema.safeParse(await fetchJson('/api/ai/usage/reset', { method: 'POST',
+  const parsed = UsageResponseSchema.safeParse(await fetchJson(`${API}/ai/usage/reset`, { method: 'POST',
     headers: jsonHeaders, body: JSON.stringify({ expectedRevision }) }));
   if (!parsed.success) throw new ApiError('Nevažeći odgovor servera.');
   return parsed.data.usage;

@@ -23,7 +23,7 @@ for (const width of [1280, 390]) {
       try {
         await page.setViewportSize({ width, height: width === 1280 ? 720 : 844 });
         await page.emulateMedia({ reducedMotion: 'reduce' });
-        await page.goto(servers.origin);
+        await page.goto(`${servers.origin}/poker`);
         await page.getByLabel('Broj botova').selectOption(String(bots));
         await page.getByRole('button', { name: 'Nova partija' }).click();
         await expect(page.getByRole('region', { name: 'Poker sto' })).toBeVisible();
@@ -73,8 +73,8 @@ for (const width of [1280, 390]) {
           { id: 'uncalled', amount: 999, contributionCap: 1999, contributorIds: ['p0'], eligibleIds: ['p0'] }],
         events: [...base.events, { seq: 2, handId: base.handId, street: 'river', type: 'refund', playerId: 'p0', amount: 10 }],
       });
-      await page.route('**/api/game', route => route.fulfill({ json: { game: snapshot } }));
-      await page.goto(servers.origin);
+      await page.route('**/api/games/poker/game', route => route.fulfill({ json: { game: snapshot } }));
+      await page.goto(`${servers.origin}/poker`);
       const table = page.getByRole('region', { name: 'Poker sto' });
       await expect(table.getByLabel('10 pik')).toBeVisible();
       await expect(table.getByText('Fold', { exact: true })).toBeVisible();

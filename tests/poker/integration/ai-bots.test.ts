@@ -29,7 +29,7 @@ function makeApp(provider?: AiProvider, configured = true, deck: readonly Card[]
 }
 
 async function create(app: FastifyInstance, botCount: number, aiMode: boolean) {
-  const response = await app.inject({ method: 'POST', url: '/api/game',
+  const response = await app.inject({ method: 'POST', url: '/api/games/poker/game',
     headers: { 'if-none-match': '*', 'content-type': 'application/json' }, payload: { botCount, aiMode } });
   expect(response.statusCode).toBe(201);
   return GameResponseSchema.parse(response.json()).game!;
@@ -37,7 +37,7 @@ async function create(app: FastifyInstance, botCount: number, aiMode: boolean) {
 
 async function waitUntil(app: FastifyInstance, predicate: (game: GameView) => boolean) {
   for (let attempt = 0; attempt < 100; attempt++) {
-    const game = GameResponseSchema.parse((await app.inject('/api/game')).json()).game!;
+    const game = GameResponseSchema.parse((await app.inject('/api/games/poker/game')).json()).game!;
     if (predicate(game)) return game;
     await new Promise(resolve => setTimeout(resolve, 1));
   }
@@ -72,10 +72,10 @@ describe('AI bot mode public integration seam (FR-001, AIAC01, AIAC09)', () => {
       expect(response.statusCode).toBe(200);
       return waitUntil(app, ready);
     };
-    game = await send('/api/game/actions', 'all_in');
+    game = await send('/api/games/poker/game/actions', 'all_in');
     expect(game.players.map(p => p.stack)).toEqual([2010, 0, 990, 1000]);
-    game = await send('/api/game/next-hand');
-    game = await send('/api/game/actions', 'fold');
+    game = await send('/api/games/poker/game/next-hand');
+    game = await send('/api/games/poker/game/actions', 'fold');
     expect(game.result?.reason).toBe('showdown');
     expect(game.players.reduce((sum, p) => sum + p.stack, 0)).toBe(4000);
     expect(game.players[1]).toMatchObject({ stack: 0, status: 'eliminated', cards: null });
@@ -100,7 +100,7 @@ describe('AI bot mode public integration seam (FR-001, AIAC01, AIAC09)', () => {
     const human = before.players.find(player => player.kind === 'human');
     if (provider.calls.length === 0 && before.actorId === human?.id) {
       const action = before.legalActions.find(item => item.type === 'call') ?? before.legalActions[0]!;
-      const response = await app.inject({ method: 'POST', url: '/api/game/actions',
+      const response = await app.inject({ method: 'POST', url: '/api/games/poker/game/actions',
         headers: { 'content-type': 'application/json' }, payload: {
           gameId: before.gameId, handId: before.handId, expectedVersion: before.version,
           type: action.type, ...((action.type === 'bet' || action.type === 'raise')

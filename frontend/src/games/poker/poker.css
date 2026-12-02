@@ -1,35 +1,8 @@
-:root {
-  font-family: Arial, Helvetica, sans-serif;
-  color: #ece9dd;
-  background: #10141a;
-  font-synthesis: none;
-  --panel: #1a222c;
-  --line: #3b4856;
-  --gold: #e6c17a;
-  --mint: #91d7bb;
-}
-* { box-sizing: border-box; }
-body { margin: 0; min-width: 320px; background: radial-gradient(ellipse at 50% 0, #24303d, #10141a 65%); }
-button, select, input { font: inherit; }
-button, select, input[type="number"] { border: 1px solid #637182; border-radius: 6px; background: #273443; color: #f6f1df; padding: .45rem .75rem; }
-button { min-height: 36px; cursor: pointer; font-weight: 600; box-shadow: 0 2px 3px #0003; transition: background-color .12s; }
-button:hover:not(:disabled) { background: #394c60; border-color: var(--gold); }
-button:active:not(:disabled) { background: #435b6e; }
-button:disabled, input:disabled, select:disabled { opacity: .55; cursor: not-allowed; }
-button:focus-visible, select:focus-visible, input:focus-visible, summary:focus-visible, a:focus-visible { outline: 3px solid #a2f4dc; outline-offset: 3px; }
-input[type="checkbox"] { accent-color: #91d7bb; width: 1rem; height: 1rem; }
-.sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
-h1, h2, .table-wordmark { font-family: "Courier New", monospace; }
-h2 { font-size: 1.05rem; color: var(--mint); }
-p, li { line-height: 1.5; }
-.app-shell { max-width: 1240px; margin: auto; padding: .5rem 1.25rem 1.5rem; }
-.titlebar, .new-game, .action-row { display: flex; align-items: center; gap: .8rem; }
-.titlebar { justify-content: space-between; min-height: 48px; }
-.titlebar h1 { margin: .25rem 0; font-size: 1.8rem; letter-spacing: .14em; color: #f18d85; text-shadow: 2px 2px #562d36; }
-.titlebar > span { font-family: "Courier New", monospace; font-size: .72rem; letter-spacing: .08em; color: #b3c0cc; }
+/* Retro Poker table, seats, chips and panels. */
+.table-wordmark { font-family: "Courier New", monospace; }
+.new-game, .action-row { display: flex; align-items: center; gap: .8rem; }
 .new-game { padding: .45rem .8rem; background: #1a222cd9; border: 1px solid var(--line); border-radius: 8px; font-size: .85rem; }
 .new-game > button { margin-left: auto; border-color: var(--gold); color: #ffdfa0; }
-.checkbox { display: inline-flex; gap: .4rem; align-items: center; }
 .table-layout { display: grid; grid-template-columns: minmax(0, 1fr) 250px; gap: .85rem; margin-top: .6rem; align-items: stretch; }
 .poker-table {
   min-width: 0; padding: .65rem 1.4rem .5rem;
@@ -47,13 +20,6 @@ p, li { line-height: 1.5; }
 .board { display: flex; justify-content: center; align-items: center; gap: .35rem; min-height: 64px; margin: .25rem 0; }
 .board-waiting { padding: .8rem 2rem; border: 1px dashed #78a48988; border-radius: 8px; color: #d1e0d2; font-size: .8rem; }
 .cards { display: flex; gap: .25rem; justify-content: center; }
-.card { position: relative; display: inline-flex; flex: 0 0 auto; align-items: center; justify-content: center; width: 44px; height: 62px; border: 1px solid #c7c7b8; border-radius: 6px; background: linear-gradient(135deg, #fffdf4, #e8e7db); color: #202b36; box-shadow: 0 2px 4px #001a1e66; line-height: 1; }
-.card-red { color: #ac2639; }
-.card-corner { position: absolute; left: 3px; top: 4px; font-size: 11px; font-weight: 800; letter-spacing: -.5px; }
-.card-corner-bottom { left: auto; top: auto; right: 3px; bottom: 4px; transform: rotate(180deg); }
-.card-pip { font-family: Georgia, serif; font-size: 26px; }
-.card-back { padding: 3px; background: #e9e6d3; border-color: #b8c6b5; }
-.card-back-pattern { display: grid; place-items: center; width: 100%; height: 100%; border: 1px solid #76988e; border-radius: 3px; color: #d5d5b8; font: bold 10px "Courier New", monospace; background: repeating-linear-gradient(45deg, #193b40 0, #193b40 3px, #285153 3px, #285153 4px); }
 .seat { min-width: 0; padding: .4rem .5rem; color: #e6eee7; border: 1px solid #657c72; border-radius: 10px; background: linear-gradient(145deg, #202e31f5, #152127f5); box-shadow: 0 3px 7px #001c2370; }
 .seat-position-1 { grid-row: 1; grid-column: 1; }
 .seat-position-2 { grid-row: 1; grid-column: 2; }
@@ -120,14 +86,10 @@ p, li { line-height: 1.5; }
 .raise-control input { width: 6rem; min-height: 34px; }
 .raise-control small { color: #b4c6cc; }
 .result p { margin: .4rem 0; }
-.error { color: #ffc4be; border: 1px solid #d4877d; border-radius: 8px; padding: .75rem; }
-.empty { padding: 3rem 1rem; text-align: center; color: #b9c8ce; }
 .ai-status, .usage-panel, .analysis-panel { margin-top: .6rem; }
 .ai-status { display: flex; align-items: center; gap: .6rem; font-size: .85rem; color: #ead7a9; }
 .ai-status--success { border-color: #79b89e; color: #baffdf; }
 .ai-status--fallback, .ai-status--timeout, .ai-status--rate_limited, .ai-status--provider_error, .ai-status--semantic_rejection { border-color: #d2a766; color: #ffe2a7; }
-.loading-dot { display: inline-block; width: .8rem; height: .8rem; border: 2px solid var(--mint); border-right-color: transparent; border-radius: 50%; animation: spin .8s linear infinite; }
-@keyframes spin { to { transform: rotate(360deg); } }
 .usage-dashboard { margin-top: .45rem; }
 .usage-dashboard > button { padding: .2rem .65rem; min-height: 28px; font-size: .75rem; }
 .usage-panel h2 { margin: .12rem 0 .35rem; }
@@ -155,9 +117,6 @@ p, li { line-height: 1.5; }
   .seat-stats { flex-direction: row; flex-wrap: wrap; gap: .2rem .4rem; }
 }
 @media (max-width: 800px) {
-  .app-shell { padding: .6rem .7rem 1.2rem; }
-  .titlebar { flex-wrap: wrap; gap: .3rem; margin-bottom: .6rem; }
-  .titlebar h1 { font-size: 1.45rem; }
   .new-game { flex-wrap: wrap; gap: .55rem; }
   .new-game > button { margin-left: 0; }
   .game-surface { display: grid; grid-template-columns: minmax(0, 1fr); gap: .65rem; margin-top: .6rem; }
@@ -185,8 +144,4 @@ p, li { line-height: 1.5; }
   .chip-note { font-size: .65rem; }
   .metric-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .raise-control { align-items: flex-start; }
-}
-@media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
-  .loading-dot { border-right-color: var(--mint); }
 }

@@ -13,7 +13,7 @@ it('T00: terminal game, two model steps, real evidence executor and read-only po
     expect(game.hand.gameStatus).toBe('lost');
     expect(game.hand.players.map(player => player.stack)).toEqual([0, 2000]);
     const before = pokerSnapshot(h.session);
-    const response = await h.app.inject({ method: 'POST', url: '/api/game/coach', payload: {
+    const response = await h.app.inject({ method: 'POST', url: '/api/games/poker/game/coach', payload: {
       gameId: game.gameId, handId: game.hand.handId, expectedVersion: game.version, goal: securityInputs.goal,
     } });
     expect(response.statusCode).toBe(202);

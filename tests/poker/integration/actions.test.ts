@@ -14,7 +14,7 @@ function app() {
 afterEach(async () => { await Promise.all(apps.splice(0).map(instance => instance.close())); });
 
 async function create(instance: FastifyInstance) {
-  const response = await instance.inject({ method: 'POST', url: '/api/game',
+  const response = await instance.inject({ method: 'POST', url: '/api/games/poker/game',
     headers: { 'if-none-match': '*', 'content-type': 'application/json' }, payload: { botCount: 1 } });
   expect(response.statusCode).toBe(201);
   return GameResponseSchema.parse(response.json()).game!;
@@ -23,26 +23,26 @@ async function create(instance: FastifyInstance) {
 describe('T018 create/get/action i transakcije', () => {
   it('GET je prazan, create pravi UUID partiju, a GET vraća javni snapshot', async () => {
     const instance = app();
-    expect((await instance.inject({ method: 'GET', url: '/api/game' })).json()).toEqual({ game: null });
+    expect((await instance.inject({ method: 'GET', url: '/api/games/poker/game' })).json()).toEqual({ game: null });
     const game = await create(instance);
     expect(game.gameId).toMatch(/^[0-9a-f-]{36}$/);
     expect(game.handId).toMatch(/^[0-9a-f-]{36}$/);
     expect(game.version).toBe(1);
-    expect(GameResponseSchema.parse((await instance.inject({ method: 'GET', url: '/api/game' })).json()).game)
+    expect(GameResponseSchema.parse((await instance.inject({ method: 'GET', url: '/api/games/poker/game' })).json()).game)
       .toEqual(game);
   });
 
   it('nevalidan config i pogrešan reset uslov ne zamenjuju postojeću partiju', async () => {
     const instance = app();
     const before = await create(instance);
-    const invalid = await instance.inject({ method: 'POST', url: '/api/game',
+    const invalid = await instance.inject({ method: 'POST', url: '/api/games/poker/game',
       headers: { 'if-match': `"${before.gameId}:${before.version}"`, 'content-type': 'application/json' },
       payload: { botCount: 0 } });
     expect(invalid.statusCode).toBe(400);
-    const stale = await instance.inject({ method: 'POST', url: '/api/game',
+    const stale = await instance.inject({ method: 'POST', url: '/api/games/poker/game',
       headers: { 'if-match': '"wrong:0"', 'content-type': 'application/json' }, payload: { botCount: 2 } });
     expect(stale.statusCode).toBe(409);
-    expect(GameResponseSchema.parse((await instance.inject({ method: 'GET', url: '/api/game' })).json()).game)
+    expect(GameResponseSchema.parse((await instance.inject({ method: 'GET', url: '/api/games/poker/game' })).json()).game)
       .toEqual(before);
   });
 
@@ -52,8 +52,8 @@ describe('T018 create/get/action i transakcije', () => {
     const payload = { gameId: game.gameId, handId: game.handId,
       expectedVersion: game.version, type: 'call' };
     const [a, b] = await Promise.all([
-      instance.inject({ method: 'POST', url: '/api/game/actions', payload }),
-      instance.inject({ method: 'POST', url: '/api/game/actions', payload }),
+      instance.inject({ method: 'POST', url: '/api/games/poker/game/actions', payload }),
+      instance.inject({ method: 'POST', url: '/api/games/poker/game/actions', payload }),
     ]);
     expect([a.statusCode, b.statusCode].sort()).toEqual([200, 409]);
     const committed = GameResponseSchema.parse((a.statusCode === 200 ? a : b).json()).game!;
@@ -64,13 +64,13 @@ describe('T018 create/get/action i transakcije', () => {
   it('nelegalna akcija vraća stabilnu grešku bez privatnog stanja i rollback-uje stanje/istoriju/RNG', async () => {
     const instance = app();
     const before = await create(instance);
-    const error = await instance.inject({ method: 'POST', url: '/api/game/actions', payload: {
+    const error = await instance.inject({ method: 'POST', url: '/api/games/poker/game/actions', payload: {
       gameId: before.gameId, handId: before.handId, expectedVersion: before.version, type: 'check',
     } });
     expect(error.statusCode).toBe(409);
     expect(error.json()).toEqual({ error: { code: 'ILLEGAL_ACTION', message: expect.any(String) } });
     expect(JSON.stringify(error.json())).not.toContain('As');
-    expect(GameResponseSchema.parse((await instance.inject({ method: 'GET', url: '/api/game' })).json()).game)
+    expect(GameResponseSchema.parse((await instance.inject({ method: 'GET', url: '/api/games/poker/game' })).json()).game)
       .toEqual(before);
   });
 
@@ -84,13 +84,13 @@ describe('T018 create/get/action i transakcije', () => {
     const before = await create(instance);
     const payload = { gameId: before.gameId, handId: before.handId,
       expectedVersion: before.version, type: 'call' };
-    const failed = await instance.inject({ method: 'POST', url: '/api/game/actions', payload });
+    const failed = await instance.inject({ method: 'POST', url: '/api/games/poker/game/actions', payload });
     expect(failed.statusCode).toBe(500);
-    expect(GameResponseSchema.parse((await instance.inject({ method: 'GET', url: '/api/game' })).json()).game)
+    expect(GameResponseSchema.parse((await instance.inject({ method: 'GET', url: '/api/games/poker/game' })).json()).game)
       .toEqual(before);
     fail = false;
     const retried = GameResponseSchema.parse((await instance.inject({ method: 'POST',
-      url: '/api/game/actions', payload })).json()).game!;
+      url: '/api/games/poker/game/actions', payload })).json()).game!;
     const botAction = retried.events.filter(event => event.type === 'action').at(-1);
     expect(botAction).toMatchObject({ playerId: 'player-1', actionType: 'raise', amountTo: 20 });
   });

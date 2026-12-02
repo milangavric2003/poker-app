@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import Fastify from 'fastify';
 import { buildApp } from '../../../backend/src/app.js';
-import { registerRoutes } from '../../../backend/src/games/poker/routes.js';
+import { createPlatformApp } from '../../../backend/src/platform/app.js';
+import { pokerModuleForSession } from '../../../backend/src/games/poker/index.js';
 import { GameSession, type SessionDependencies } from '../../../backend/src/games/poker/session.js';
 import { loadAiConfig } from '../../../backend/src/games/poker/ai/config.js';
 import { getDecisionEvidence } from '../../../backend/src/games/poker/agent/tools.js';
@@ -22,9 +22,9 @@ function harness(steps: FakeAiStep[] = [{ kind: 'pending', id: 'first' }], termi
   let game = session.create(1);
   if (terminal) game = session.action({ gameId: game.gameId, handId: game.hand.handId,
     expectedVersion: game.version, type: 'all_in' });
-  const app = Fastify({ logger: false }); registerRoutes(app, session); apps.push(app);
+  const app = createPlatformApp([pokerModuleForSession(session)]); apps.push(app);
   const input = { gameId: game.gameId, handId: game.hand.handId, expectedVersion: game.version, goal: { focus: 'street' } };
-  const post = (payload: unknown = input) => app.inject({ method: 'POST', url: '/api/game/coach', payload: payload as object });
+  const post = (payload: unknown = input) => app.inject({ method: 'POST', url: '/api/games/poker/game/coach', payload: payload as object });
   return { app, session, game, provider, executeTool, input, post };
 }
 async function flush() { for (let i = 0; i < 80; i++) await Promise.resolve(); }
@@ -35,7 +35,7 @@ describe('T018 coach HTTP contract', () => {
     const { run } = CoachResponseSchema.parse(response.json());
     expect(['created', 'running']).toContain(run.status); expect(run.result).toBeNull();
     expect(response.headers['cache-control']).toBe('no-store');
-    const status = await h.app.inject(`/api/game/coach/${run.runId}`);
+    const status = await h.app.inject(`/api/games/poker/game/coach/${run.runId}`);
     expect(status.statusCode).toBe(200); expect(CoachResponseSchema.parse(status.json()).run.runId).toBe(run.runId);
     expect(status.headers['cache-control']).toBe('no-store'); expect(JSON.stringify(h.game)).toBe(before);
     h.session.create(1); await flush();
@@ -81,8 +81,8 @@ describe('T018 coach HTTP contract', () => {
   });
   it('rejects a missing session safely', async () => {
     const h = harness(); const app = buildApp(); apps.push(app);
-    expect((await app.inject({ method: 'POST', url: '/api/game/coach', payload: h.input })).statusCode).toBe(404);
-    const created = await app.inject({ method: 'POST', url: '/api/game', headers: { 'if-none-match': '*' }, payload: { botCount: 1 } });
+    expect((await app.inject({ method: 'POST', url: '/api/games/poker/game/coach', payload: h.input })).statusCode).toBe(404);
+    const created = await app.inject({ method: 'POST', url: '/api/games/poker/game', headers: { 'if-none-match': '*' }, payload: { botCount: 1 } });
     expect(created.statusCode).toBe(201); expect(h.provider.agentCalls).toHaveLength(0);
     expect(h.executeTool).not.toHaveBeenCalled();
   });
@@ -93,13 +93,13 @@ describe('T018 coach HTTP contract', () => {
   });
   it('exposes a safe terminal failure and explicit POST retry creates another run', async () => {
     const h = harness([{ kind: 'unknown_tool' }]); const first = await h.post(); await flush();
-    const failed = await h.app.inject(`/api/game/coach/${first.json().run.runId}`);
+    const failed = await h.app.inject(`/api/games/poker/game/coach/${first.json().run.runId}`);
     expect(CoachResponseSchema.parse(failed.json()).run).toMatchObject({ status: 'stopped', stopReason: 'unknown_tool', result: null });
     h.provider.enqueue({ kind: 'agent_tool' }, { kind: 'agent_final' }); const retry = await h.post();
     expect(retry.statusCode).toBe(202); expect(retry.json().run.runId).not.toBe(first.json().run.runId);
-    await flush(); const result = await h.app.inject(`/api/game/coach/${retry.json().run.runId}`);
+    await flush(); const result = await h.app.inject(`/api/games/poker/game/coach/${retry.json().run.runId}`);
     expect(CoachResponseSchema.parse(result.json()).run.status).toBe('completed');
-    expect((await h.app.inject(`/api/game/coach/${first.json().run.runId}`)).statusCode).toBe(404);
+    expect((await h.app.inject(`/api/games/poker/game/coach/${first.json().run.runId}`)).statusCode).toBe(404);
   });
   it('deduplicates active starts and rejects a competing goal', async () => {
     const h = harness(); const first = await h.post(); const second = await h.post();
@@ -110,18 +110,18 @@ describe('T018 coach HTTP contract', () => {
   it('requires a valid retained run identity and rejects query alternatives', async () => {
     const h = harness();
     for (const path of ['bad', '00000000-0000-4000-8000-000000000001']) {
-      const response = await h.app.inject(`/api/game/coach/${path}`);
+      const response = await h.app.inject(`/api/games/poker/game/coach/${path}`);
       expect(response.statusCode).toBe(path === 'bad' ? 400 : 404); GameErrorSchema.parse(response.json());
     }
     const first = await h.post();
-    expect((await h.app.inject(`/api/game/coach/${first.json().run.runId}?extra=1`)).statusCode).toBe(400);
-    h.session.create(1); expect((await h.app.inject(`/api/game/coach/${first.json().run.runId}`)).statusCode).toBe(404);
+    expect((await h.app.inject(`/api/games/poker/game/coach/${first.json().run.runId}?extra=1`)).statusCode).toBe(400);
+    h.session.create(1); expect((await h.app.inject(`/api/games/poker/game/coach/${first.json().run.runId}`)).statusCode).toBe(404);
     expect((await h.post()).statusCode).toBe(404); await flush();
   });
   it('enforces JSON and 1024 byte cap with safe errors in the production app', async () => {
     const provider = new FakeAiProvider(); const app = buildApp({ aiProvider: provider }); apps.push(app);
     for (const [payload, contentType, status] of [['{raw-secret', 'application/json', 400], ['{}', 'text/plain', 415], [JSON.stringify({ secret: 'x'.repeat(1100) }), 'application/json', 413]] as const) {
-      const response = await app.inject({ method: 'POST', url: '/api/game/coach', headers: { 'content-type': contentType }, payload });
+      const response = await app.inject({ method: 'POST', url: '/api/games/poker/game/coach', headers: { 'content-type': contentType }, payload });
       expect(response.statusCode).toBe(status); expect(response.headers['cache-control']).toBe('no-store');
       GameErrorSchema.parse(response.json()); expect(response.body).not.toContain('raw-secret');
     }

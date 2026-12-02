@@ -1,3 +1,4 @@
+import './poker.css';
 import { useEffect, useRef, useState } from 'react';
 import { CoachRunViewSchema, type CoachGoal, type CoachRunView, type GameView } from '../../../../shared/games/poker/contracts';
 import { ApiError, createGame, loadCoach, loadGame, nextHand, requestAnalysis, sendAction, startCoach, type ActionDraft } from './api';
@@ -8,6 +9,7 @@ import { CoachPanel } from './components/CoachPanel';
 import { HandResult } from './components/HandResult';
 import { Table } from './components/Table';
 import { UsageDashboard } from './components/UsageDashboard';
+import { GameHeader } from '../../ui/GameHeader';
 
 export function acceptsAiSnapshot(current: GameView | null, incoming: GameView | null): boolean {
   if (!current || !incoming) return true;
@@ -243,7 +245,7 @@ export function PokerGame() {
       ? { kind: 'missing_key' } : { kind: 'idle', mode: game?.ai.mode ?? 'off' };
   const busy = pending || !!game?.ai.active;
   return <div className="app-shell">
-    <header className="titlebar"><h1>RETRO POKER</h1><span>LOCAL TABLE // NO LIMIT</span></header>
+    <GameHeader title="RETRO POKER" subtitle="LOCAL TABLE // NO LIMIT" />
     <section className="new-game" aria-label="Nova partija">
       <label htmlFor="bot-count">Broj botova</label>
       <select id="bot-count" value={botCount} disabled={pending} onChange={event => setBotCount(Number(event.target.value))}>

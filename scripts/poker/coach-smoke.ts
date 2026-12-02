@@ -103,7 +103,7 @@ export async function runCoachSmoke(
   let terminal: GameView | null = null;
   let usage: UsageDashboardView['coach'];
   try {
-    const created = await app.inject({ method: 'POST', url: '/api/game',
+    const created = await app.inject({ method: 'POST', url: '/api/games/poker/game',
       headers: { 'if-none-match': '*' }, payload: { botCount: 1, aiMode: false } });
     assert.equal(created.statusCode, 201);
     let fixture = gameFrom(created.json());
@@ -117,7 +117,7 @@ export async function runCoachSmoke(
         if (scenario !== 'single-all-in') assert.equal(fixture.phase, phases[index]);
         const action: PokerAction = scenario === 'long-match' && (hand < handCount - 1 || index < 3)
           ? { type: fixture.legalActions.some(option => option.type === 'check') ? 'check' : 'call' } : scripted;
-        const moved: { statusCode: number; json(): unknown } = await app.inject({ method: 'POST', url: '/api/game/actions',
+        const moved: { statusCode: number; json(): unknown } = await app.inject({ method: 'POST', url: '/api/games/poker/game/actions',
           payload: { ...identity(fixture), ...action } });
         assert.equal(moved.statusCode, 200);
         fixture = gameFrom(moved.json());
@@ -125,7 +125,7 @@ export async function runCoachSmoke(
       }
       if (hand < handCount - 1) {
         assert.equal(fixture.status, 'playing'); assert.equal(fixture.phase, 'complete');
-        const next: { statusCode: number; json(): unknown } = await app.inject({ method: 'POST', url: '/api/game/next-hand', payload: identity(fixture) });
+        const next: { statusCode: number; json(): unknown } = await app.inject({ method: 'POST', url: '/api/games/poker/game/next-hand', payload: identity(fixture) });
         assert.equal(next.statusCode, 200); fixture = gameFrom(next.json());
       }
     }
@@ -138,7 +138,7 @@ export async function runCoachSmoke(
     fixtureVerified = true;
     assert.equal(providerCalls, 0);
     stage = 'start-coach';
-    const response = await app.inject({ method: 'POST', url: '/api/game/coach',
+    const response = await app.inject({ method: 'POST', url: '/api/games/poker/game/coach',
       payload: { ...identity(terminal), goal: { focus } } });
     assert.equal(response.statusCode, 202);
     assert.equal(response.headers['cache-control'], 'no-store');
@@ -149,15 +149,15 @@ export async function runCoachSmoke(
     // GET waits for the queued terminal usage commit without holding the provider await.
     do {
       await delay(25);
-      const status = await app.inject(`/api/game/coach/${runId}`);
+      const status = await app.inject(`/api/games/poker/game/coach/${runId}`);
       assert.equal(status.statusCode, 200);
       run = CoachResponseSchema.parse(status.json()).run;
-      usage = UsageResponseSchema.parse((await app.inject('/api/ai/usage')).json()).usage.coach;
+      usage = UsageResponseSchema.parse((await app.inject('/api/games/poker/ai/usage')).json()).usage.coach;
       if (run.stopReason && usage?.runCount === 1) break;
     } while (performance.now() < deadline);
     stage = 'verify-read-only';
     readOnlySnapshotPreserved = toolSnapshotPreserved
-      && JSON.stringify(gameFrom((await app.inject('/api/game')).json())) === JSON.stringify(terminal);
+      && JSON.stringify(gameFrom((await app.inject('/api/games/poker/game')).json())) === JSON.stringify(terminal);
     assert.equal(readOnlySnapshotPreserved, true);
     assert.equal(run.providerAttemptCount, providerCalls); assert.equal(run.toolCallCount, toolCalls);
     assert.equal(usage?.runCount, 1); assert.equal(usage?.retryCount, 0); assert.equal(usage?.modelFallbackCount, 0);
@@ -172,7 +172,7 @@ export async function runCoachSmoke(
   } finally {
     // If an unexpected verification failure interrupted an active run, cancel its slot.
     if (run && !run.stopReason && terminal) {
-      await app.inject({ method: 'POST', url: '/api/game',
+      await app.inject({ method: 'POST', url: '/api/games/poker/game',
         headers: { 'if-match': `"${terminal.gameId}:${terminal.version}"` }, payload: { botCount: 1, aiMode: false } });
     }
     await app.close();

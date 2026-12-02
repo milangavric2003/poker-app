@@ -66,13 +66,13 @@ async function main() {
     let terminalStatus: string | null = null;
     let stage = 'create';
     try {
-      const created = await app.inject({ method: 'POST', url: '/api/game',
+      const created = await app.inject({ method: 'POST', url: '/api/games/poker/game',
         headers: { 'content-type': 'application/json', 'if-none-match': '*' },
         payload: { botCount: 1, aiMode: purpose === 'bot' } });
       assert.equal(created.statusCode, 201);
       const initial = gameFromResponse(created.json());
       stage = 'human-all-in';
-      const moved = await app.inject({ method: 'POST', url: '/api/game/actions',
+      const moved = await app.inject({ method: 'POST', url: '/api/games/poker/game/actions',
         headers: { 'content-type': 'application/json' }, payload: { ...identity(initial), type: 'all_in' } });
       assert.equal(moved.statusCode, 200);
       let game = gameFromResponse(moved.json());
@@ -83,7 +83,7 @@ async function main() {
         assert.equal(game.phase, 'complete');
         assert.notEqual(game.status, 'playing');
         assert.equal(calls.analysis, 0);
-        const response = await app.inject({ method: 'POST', url: '/api/game/analysis',
+        const response = await app.inject({ method: 'POST', url: '/api/games/poker/game/analysis',
           headers: { 'content-type': 'application/json' }, payload: identity(game) });
         assert.equal(response.statusCode, 202);
       }
@@ -91,7 +91,7 @@ async function main() {
       stage = 'poll';
       do {
         await new Promise(resolve => setTimeout(resolve, 100));
-        game = gameFromResponse((await app.inject('/api/game')).json());
+        game = gameFromResponse((await app.inject('/api/games/poker/game')).json());
         if (purpose === 'bot' ? game.ai.lastBotOutcome !== null
           : ['completed', 'failed'].includes(game.ai.analysis.status)) break;
       } while (performance.now() < deadline);

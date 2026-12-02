@@ -18,7 +18,7 @@ afterEach(() => { const current = processUsageStore.snapshot(); processUsageStor
 
 describe('Week04 HTTP contracts (AIAC01, AIAC12–AIAC13)', () => {
   it('keeps omitted aiMode backward-compatible and exposes mode off', async () => {
-    const response = await makeApp().inject({ method: 'POST', url: '/api/game',
+    const response = await makeApp().inject({ method: 'POST', url: '/api/games/poker/game',
       headers: { 'if-none-match': '*', 'content-type': 'application/json' }, payload: { botCount: 1 } });
     expect(response.statusCode).toBe(201);
     expect(response.headers['cache-control']).toBe('no-store');
@@ -27,7 +27,7 @@ describe('Week04 HTTP contracts (AIAC01, AIAC12–AIAC13)', () => {
 
   it('accepts explicit aiMode boolean and rejects wrong types and unknown fields', async () => {
     const app = makeApp();
-    const accepted = await app.inject({ method: 'POST', url: '/api/game',
+    const accepted = await app.inject({ method: 'POST', url: '/api/games/poker/game',
       headers: { 'if-none-match': '*', 'content-type': 'application/json' },
       payload: { botCount: 1, aiMode: true } });
     expect(accepted.statusCode).toBe(201);
@@ -37,7 +37,7 @@ describe('Week04 HTTP contracts (AIAC01, AIAC12–AIAC13)', () => {
       { botCount: 1, aiMode: 'true' }, { botCount: 1, aiMode: null },
       { botCount: 1, aiMode: false, model: 'browser-must-not-select-model' },
     ]) {
-      const rejected = await makeApp().inject({ method: 'POST', url: '/api/game',
+      const rejected = await makeApp().inject({ method: 'POST', url: '/api/games/poker/game',
         headers: { 'if-none-match': '*', 'content-type': 'application/json' }, payload });
       expect(rejected.statusCode).toBe(400);
       expect(rejected.json().error.code).toBe('INVALID_INPUT');
@@ -58,10 +58,10 @@ describe('Week04 HTTP contracts (AIAC01, AIAC12–AIAC13)', () => {
       return game;
     };
 
-    assertResponse(await app.inject({ method: 'POST', url: '/api/game',
+    assertResponse(await app.inject({ method: 'POST', url: '/api/games/poker/game',
       headers: { 'if-none-match': '*', 'content-type': 'application/json' },
       payload: { botCount: 1 } }));
-    let game = assertResponse(await app.inject({ method: 'GET', url: '/api/game' }));
+    let game = assertResponse(await app.inject({ method: 'GET', url: '/api/games/poker/game' }));
 
     for (let turn = 0; game.phase !== 'complete' && turn < 20; turn++) {
       const action = game.legalActions.find(candidate => candidate.type === 'check')
@@ -72,12 +72,12 @@ describe('Week04 HTTP contracts (AIAC01, AIAC12–AIAC13)', () => {
       const payload = { gameId: game.gameId, handId: game.handId, expectedVersion: game.version,
         type: action.type, ...((action.type === 'bet' || action.type === 'raise')
           ? { amountTo: action.minAmountTo } : {}) };
-      game = assertResponse(await app.inject({ method: 'POST', url: '/api/game/actions',
+      game = assertResponse(await app.inject({ method: 'POST', url: '/api/games/poker/game/actions',
         headers: { 'content-type': 'application/json' }, payload }));
     }
     expect(game.phase).toBe('complete');
 
-    assertResponse(await app.inject({ method: 'POST', url: '/api/game/next-hand',
+    assertResponse(await app.inject({ method: 'POST', url: '/api/games/poker/game/next-hand',
       headers: { 'content-type': 'application/json' }, payload: {
         gameId: game.gameId, handId: game.handId, expectedVersion: game.version,
       } }));
@@ -85,7 +85,7 @@ describe('Week04 HTTP contracts (AIAC01, AIAC12–AIAC13)', () => {
 
   it('offers a process-wide usage snapshot even when no game exists', async () => {
     const app = makeApp();
-    const response = await app.inject('/api/ai/usage');
+    const response = await app.inject('/api/games/poker/ai/usage');
     expect(response.statusCode).toBe(200);
     expect(response.headers['cache-control']).toBe('no-store');
     expect(response.json().usage).toMatchObject({ logical: [], attempts: [], retryCount: 0,
@@ -95,22 +95,22 @@ describe('Week04 HTTP contracts (AIAC01, AIAC12–AIAC13)', () => {
 
   it('uses strict optimistic concurrency for usage reset', async () => {
     const app = makeApp();
-    const created = await app.inject({ method: 'POST', url: '/api/game',
+    const created = await app.inject({ method: 'POST', url: '/api/games/poker/game',
       headers: { 'if-none-match': '*', 'content-type': 'application/json' }, payload: { botCount: 1 } });
     expect(created.statusCode).toBe(201);
     processUsageStore.record({ purpose: 'bot', initialModel: 'model-a', finalOutcome: 'model_success', attempts: [
       { model: 'model-a', relation: 'initial', outcome: 'success', durationMs: 12,
         usage: { promptTokens: 0 } },
     ] });
-    const before = (await app.inject('/api/game')).json().game;
+    const before = (await app.inject('/api/games/poker/game')).json().game;
     const expectedRevision = processUsageStore.snapshot().revision;
-    const reset = await app.inject({ method: 'POST', url: '/api/ai/usage/reset',
+    const reset = await app.inject({ method: 'POST', url: '/api/games/poker/ai/usage/reset',
       headers: { 'content-type': 'application/json' }, payload: { expectedRevision } });
     expect(reset.statusCode).toBe(200);
     expect(reset.json().usage.logical).toEqual([]);
     expect(reset.json().usage.revision).toBe(expectedRevision + 1);
-    expect((await app.inject('/api/game')).json().game).toEqual(before);
-    const duplicate = await app.inject({ method: 'POST', url: '/api/ai/usage/reset',
+    expect((await app.inject('/api/games/poker/game')).json().game).toEqual(before);
+    const duplicate = await app.inject({ method: 'POST', url: '/api/games/poker/ai/usage/reset',
       headers: { 'content-type': 'application/json' }, payload: { expectedRevision } });
     expect(duplicate.statusCode).toBe(409);
     expect(duplicate.json().error.code).toBe('STALE_STATE');
@@ -119,24 +119,24 @@ describe('Week04 HTTP contracts (AIAC01, AIAC12–AIAC13)', () => {
   it('rejects unknown reset fields and preserves the process aggregate after game replacement', async () => {
     const app = makeApp();
     processUsageStore.record({ purpose: 'analysis', initialModel: 'model-a', finalOutcome: 'failed', attempts: [] });
-    const resetWithUnknown = await app.inject({ method: 'POST', url: '/api/ai/usage/reset',
+    const resetWithUnknown = await app.inject({ method: 'POST', url: '/api/games/poker/ai/usage/reset',
       headers: { 'content-type': 'application/json' }, payload: { expectedRevision: processUsageStore.snapshot().revision, apiKey: 'secret' } });
     expect(resetWithUnknown.statusCode).toBe(400);
-    const create = (headers: Record<string, string>, payload: object) => app.inject({ method: 'POST', url: '/api/game',
+    const create = (headers: Record<string, string>, payload: object) => app.inject({ method: 'POST', url: '/api/games/poker/game',
       headers: { ...headers, 'content-type': 'application/json' }, payload });
     const started = await create({ 'if-none-match': '*' }, { botCount: 1 });
     const game = started.json().game;
     const replacement = await create({ 'if-match': `"${game.gameId}:${game.version}"` }, { botCount: 1 });
     expect(replacement.statusCode).toBe(201);
-    expect((await app.inject('/api/ai/usage')).json().usage.logical).toHaveLength(1);
+    expect((await app.inject('/api/games/poker/ai/usage')).json().usage.logical).toHaveLength(1);
   });
 
   it('rejects analysis before a terminal game with a stable semantic error', async () => {
     const app = makeApp();
-    const created = await app.inject({ method: 'POST', url: '/api/game',
+    const created = await app.inject({ method: 'POST', url: '/api/games/poker/game',
       headers: { 'if-none-match': '*', 'content-type': 'application/json' }, payload: { botCount: 1 } });
     const game = created.json().game;
-    const response = await app.inject({ method: 'POST', url: '/api/game/analysis',
+    const response = await app.inject({ method: 'POST', url: '/api/games/poker/game/analysis',
       headers: { 'content-type': 'application/json' }, payload: {
         gameId: game.gameId, handId: game.handId, expectedVersion: game.version,
       } });

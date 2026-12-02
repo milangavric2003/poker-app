@@ -85,15 +85,17 @@ izvršavaju dvaput.
 Šeme su u `shared/games/poker/contracts.ts`. Backend validira i oblik zahteva i
 domenska pravila. Frontend validira odgovore pre prikaza.
 
+Sve rute su pod prefiksom igre `/api/games/poker`.
+
 | Ruta | Namena |
 |---|---|
-| `GET /api/game` | Trenutni `GameView` ili `null` |
-| `POST /api/game` | Nova partija `{ botCount, aiMode }`; zahteva `If-None-Match: *` ili `If-Match: "<gameId>:<version>"` |
-| `POST /api/game/actions` | Ljudska akcija sa `gameId`, `handId` i `expectedVersion` |
-| `POST /api/game/next-hand` | Sledeća ruka posle rezultata |
-| `POST /api/game/analysis` | AI analiza završene partije |
-| `POST /api/game/coach`, `GET /api/game/coach/:runId` | Coaching run (start/status) |
-| `GET /api/ai/usage`, `POST /api/ai/usage/reset` | AI usage metrike u memoriji |
+| `GET /game` | Trenutni `GameView` ili `null` |
+| `POST /game` | Nova partija `{ botCount, aiMode }`; zahteva `If-None-Match: *` ili `If-Match: "<gameId>:<version>"` |
+| `POST /game/actions` | Ljudska akcija sa `gameId`, `handId` i `expectedVersion` |
+| `POST /game/next-hand` | Sledeća ruka posle rezultata |
+| `POST /game/analysis` | AI analiza završene partije |
+| `POST /game/coach`, `GET /game/coach/:runId` | Coaching run (start/status) |
+| `GET /ai/usage`, `POST /ai/usage/reset` | AI usage metrike u memoriji |
 
 - `amountTo` za bet/raise je **ukupan** ulog igrača u toj rundi posle akcije, a ne
   iznos doplate.
@@ -102,7 +104,8 @@ domenska pravila. Frontend validira odgovore pre prikaza.
 - Nevalidan zahtev ne menja stanje, RNG ni istoriju.
 - Greške imaju oblik `{ error: { code, message } }` sa stabilnim kodom.
 
-> Rute će se pri izdvajanju platforme preseliti pod `/api/games/poker/*`.
+Zajednička pravila (origin, JSON, `no-store`, oblik greške) primenjuje platforma
+(vidi [arhitekturu](../ARCHITECTURE.md#pravila-platforme)).
 
 ## AI botovi, analiza i coaching
 

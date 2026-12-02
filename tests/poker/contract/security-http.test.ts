@@ -14,7 +14,7 @@ beforeEach(async () => {
   // Observe the real session created by buildApp; do not replace any validator.
   const created = vi.spyOn(GameSession.prototype, 'create');
   app = buildApp(h.dependencies);
-  const response = await app.inject({ method: 'POST', url: '/api/game',
+  const response = await app.inject({ method: 'POST', url: '/api/games/poker/game',
     headers: { 'if-none-match': '*' }, payload: { botCount: 1 } });
   expect(response.statusCode).toBe(201);
   // Vitest erases the class receiver type; this is an observed real instance,
@@ -33,7 +33,7 @@ afterEach(async () => { vi.restoreAllMocks(); await app?.close(); });
 
 async function denied(payload: unknown, status = 400, code = 'INVALID_INPUT',
   headers: Record<string, string> = { 'content-type': 'application/json' }) {
-  const response = await app.inject({ method: 'POST', url: '/api/game/coach',
+  const response = await app.inject({ method: 'POST', url: '/api/games/poker/game/coach',
     headers, payload: typeof payload === 'string' ? payload : JSON.stringify(payload) });
   expect(response.statusCode).toBe(status);
   expect(response.json()).toEqual({ error: { code, message: expect.any(String) } });
@@ -79,7 +79,7 @@ it.each([undefined, 'http://127.0.0.1:5173'])('T00/T02/T012 valid exact byte bou
   const body = JSON.stringify(input);
   const payload = body + ' '.repeat(1024 - Buffer.byteLength(body));
   expect(Buffer.byteLength(payload)).toBe(1024);
-  const response = await app.inject({ method: 'POST', url: '/api/game/coach', payload,
+  const response = await app.inject({ method: 'POST', url: '/api/games/poker/game/coach', payload,
     headers: { 'content-type': 'application/json', ...(origin ? { origin } : {}) } });
   expect(response.statusCode).toBe(202);
   const runId = response.json().run.runId;
