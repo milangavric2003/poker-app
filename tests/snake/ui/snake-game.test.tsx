@@ -40,6 +40,27 @@ describe('Zmijica menu', () => {
     expect(selected()).toHaveTextContent('Uputstvo');
   });
 
+  it('scrolls menus with the mouse wheel without scrolling the page', () => {
+    render(<SnakeGame />);
+    const phone = screen.getByLabelText('Telefon sa igrom Zmijica');
+    expect(fireEvent.wheel(phone, { deltaY: 100 })).toBe(false);   // default prevented
+    expect(selected()).toHaveTextContent('Nivo');
+    fireEvent.wheel(phone, { deltaY: -100 });
+    expect(selected()).toHaveTextContent('Nova igra');
+
+    // Small trackpad deltas add up to one step.
+    fireEvent.wheel(phone, { deltaY: 15 });
+    fireEvent.wheel(phone, { deltaY: 15 });
+    expect(selected()).toHaveTextContent('Nova igra');
+    fireEvent.wheel(phone, { deltaY: 15 });
+    expect(selected()).toHaveTextContent('Nivo');
+
+    // It works in sub-menus too: open Nivo (5) and scroll to 6.
+    press('Enter');
+    fireEvent.wheel(phone, { deltaY: 3, deltaMode: 1 });
+    expect(selected()).toHaveTextContent('Nivo 6');
+  });
+
   it('changes level and game type and remembers them', () => {
     render(<SnakeGame />);
     press('ArrowDown'); press('Enter');
@@ -131,12 +152,12 @@ describe('shop', () => {
     openShop();
     press('ArrowDown'); press('ArrowDown'); press('Enter');           // Skinovi
     expect(selected()).toHaveTextContent('Osnovna✓');
-    press('ArrowDown'); press('ArrowDown');                           // Prugasta, 5¤
+    press('ArrowDown'); press('ArrowDown');                           // Zmaj, 8¤
     press('Enter');
-    expect(screen.getAllByText('Treba 5¤, imaš 4¤.').length).toBeGreaterThan(0);
-    press('ArrowUp'); press('Enter');                                 // Šuplja, 3¤
-    expect(saved()).toMatchObject({ coins: 1, skin: 'hollow', ownedSkins: ['classic', 'hollow'] });
-    expect(selected()).toHaveTextContent('Šuplja✓');
+    expect(screen.getAllByText('Treba 8¤, imaš 4¤.').length).toBeGreaterThan(0);
+    press('ArrowUp'); press('Enter');                                 // Neon, 4¤
+    expect(saved()).toMatchObject({ coins: 0, skin: 'neon', ownedSkins: ['classic', 'neon'] });
+    expect(selected()).toHaveTextContent('Neon✓');
   });
 
   it('previews a background while browsing and restores it on the way out', () => {
@@ -144,11 +165,14 @@ describe('shop', () => {
     openShop();
     press('ArrowDown'); press('ArrowDown'); press('ArrowDown'); press('Enter');  // Pozadine
     const lcd = document.querySelector<HTMLElement>('.lcd')!;
-    expect(lcd.style.getPropertyValue('--lcd-screen')).toBe('#b7c25a');
+    expect(lcd).toHaveAttribute('data-background', 'olive');
     press('ArrowDown');
-    expect(lcd.style.getPropertyValue('--lcd-screen')).toBe('#9cc8d8');
+    const themed = document.querySelector<HTMLElement>('.lcd')!;
+    expect(themed).toHaveAttribute('data-background', 'neon-city');
+    expect(themed).toHaveClass('lcd-scene');
+    expect(themed.style.getPropertyValue('--lcd-screen')).toBe('#0b0420');
     press('Escape');
-    expect(lcd.style.getPropertyValue('--lcd-screen')).toBe('#b7c25a');
+    expect(document.querySelector('.lcd')).toHaveAttribute('data-background', 'olive');
     expect(window.localStorage.getItem(STORAGE_KEY)).toBeNull();   // nothing bought, nothing saved
   });
 });

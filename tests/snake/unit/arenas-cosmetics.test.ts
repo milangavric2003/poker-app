@@ -4,6 +4,7 @@ import {
   BACKGROUNDS, DEFAULT_BACKGROUND_ID, DEFAULT_SKIN_ID, SKINS, findBackground, findSkin, rotate, type Bitmap,
 } from '../../../frontend/src/games/snake/cosmetics';
 import { createGame, step } from '../../../frontend/src/games/snake/engine';
+import { mix } from '../../../frontend/src/games/snake/render';
 
 describe('arenas', () => {
   it('have unique ids and a sane start', () => {
@@ -55,12 +56,44 @@ describe('arenas', () => {
 describe('cosmetics', () => {
   const valid = (bitmap: Bitmap) => bitmap.length === 4 && bitmap.every(row => /^[#.]{4}$/.test(row));
 
-  it('defines every bitmap as 4×4 dots', () => {
+  const hex = /^#[0-9a-f]{6}$/i;
+
+  it('defines every dot skin bitmap as 4×4 dots', () => {
     for (const skin of SKINS) {
+      if (skin.kind !== 'dots') continue;
       expect(valid(skin.head), skin.id).toBe(true);
       expect(skin.body.length).toBeGreaterThan(0);
       for (const body of skin.body) expect(valid(body), skin.id).toBe(true);
     }
+  });
+
+  it('keeps the free defaults retro and makes everything for sale modern', () => {
+    for (const skin of SKINS) expect(skin.kind, skin.id).toBe(skin.price === 0 ? 'dots' : 'modern');
+    for (const background of BACKGROUNDS) expect(background.kind, background.id).toBe(background.price === 0 ? 'lcd' : 'scene');
+  });
+
+  it('uses valid colours for modern skins and themed worlds', () => {
+    for (const skin of SKINS) {
+      if (skin.kind !== 'modern') continue;
+      for (const color of [skin.head, ...skin.body, skin.outline, ...(skin.glow ? [skin.glow] : [])]) {
+        expect(color, skin.id).toMatch(hex);
+      }
+      expect(skin.alpha).toBeGreaterThan(0);
+      expect(skin.alpha).toBeLessThanOrEqual(1);
+    }
+    for (const background of BACKGROUNDS) {
+      const colors = background.kind === 'lcd'
+        ? [background.screen, background.ink, background.ghost]
+        : [background.base, background.ink, background.selectBg, background.selectFg, background.wall.fill,
+          background.wall.edge, background.food, background.bonus];
+      for (const color of colors) expect(color, background.id).toMatch(hex);
+    }
+  });
+
+  it('blends colours', () => {
+    expect(mix('#000000', '#ffffff', 0.5)).toBe('rgba(128, 128, 128, 1)');
+    expect(mix('#102030', '#ffffff', 0, 0.5)).toBe('rgba(16, 32, 48, 0.5)');
+    expect(mix('#102030', '#ffffff', 7)).toBe('rgba(255, 255, 255, 1)');
   });
 
   it('has unique ids, one free default each and non-negative prices', () => {

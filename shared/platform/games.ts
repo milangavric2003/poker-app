@@ -3,6 +3,12 @@
  * frontend lobby read it, so a game is added in exactly one place.
  */
 export type GameKind = 'server' | 'browser';
+/** `none`: no opponents; `bots`: local rule-based bots; `llm`: optional AI model (Gemini). */
+export type GameAi = 'none' | 'bots' | 'llm';
+/** `chips`: the game is about betting virtual chips (never real money). */
+export type GameWager = 'none' | 'chips';
+export type GameControl = 'mouse' | 'keyboard' | 'touch';
+export type GameGenre = 'cards' | 'arcade' | 'puzzle' | 'strategy' | 'party';
 
 export interface GameManifest {
   /** URL-safe id: lobby path `/<id>`, API prefix `/api/games/<id>`. */
@@ -12,6 +18,11 @@ export interface GameManifest {
   readonly tagline: string;
   /** `server`: rules and state live in the backend; `browser`: client-only. */
   readonly kind: GameKind;
+  readonly ai: GameAi;
+  readonly wager: GameWager;
+  /** `touch` means the game is playable on a phone. */
+  readonly controls: readonly GameControl[];
+  readonly genre: GameGenre;
 }
 
 export const GAME_CATALOG = [
@@ -20,12 +31,20 @@ export const GAME_CATALOG = [
     title: 'Retro Poker',
     tagline: "No-Limit Texas Hold'em protiv 1–5 botova.",
     kind: 'server',
+    ai: 'llm',
+    wager: 'chips',
+    controls: ['mouse', 'keyboard', 'touch'],
+    genre: 'cards',
   },
   {
     id: 'snake',
     title: 'Zmijica',
-    tagline: 'Retro zmija na LCD ekranu starog telefona. Poeni, novčići i prodavnica skinova.',
+    tagline: 'Zmija na ekranu starog telefona. Skupljaj poene i kupuj moderne skinove i svetove.',
     kind: 'browser',
+    ai: 'none',
+    wager: 'none',
+    controls: ['keyboard', 'mouse', 'touch'],
+    genre: 'arcade',
   },
 ] as const satisfies readonly GameManifest[];
 

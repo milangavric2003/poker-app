@@ -64,6 +64,10 @@ Testovi se pronalaze po tipu foldera: `tests/**/{unit,contract,integration}` (no
 
 **Frontend:**
 
+- Lobi ima filtere po oznakama iz kataloga (AI, ulog, žanr, telefon). Grupe se
+  kombinuju sa AND, a izbor se čuva u URL-u (`/?ai=yes&genre=arcade`), pa ga
+  dugme Nazad vraća. „Sa AI” znači AI model (LLM); lokalni botovi se računaju
+  kao „bez AI”. Logika je u `platform/lobbyFilters.ts`.
 - `/` je lobi, a `/<id>` je igra. Dev i preview server vraćaju `index.html` za svaku
   putanju, pa direktan link i refresh rade.
 - Svaka igra je poseban lazy chunk, pa lobi ne preuzima kod igara.
@@ -74,7 +78,9 @@ Testovi se pronalaze po tipu foldera: `tests/**/{unit,contract,integration}` (no
 ## Kako dodati novu igru
 
 1. **Katalog.** Dodati unos u `GAME_CATALOG` (`shared/platform/games.ts`): `id`,
-   `title`, `tagline`, `kind`.
+   `title`, `tagline`, `kind` i oznake za filter u lobiju: `ai` (`none`,
+   `bots` ili `llm`), `wager` (`none` ili `chips`, uvek virtuelni žetoni),
+   `controls` (`touch` znači da radi na telefonu) i `genre`.
 2. **Frontend.** Napraviti `frontend/src/games/<id>/<Ime>Game.tsx`, koji na vrhu
    renderuje `<GameHeader title=... />`, i dodati ga u `GAME_COMPONENTS`
    (`platform/registry.ts`). TypeScript javlja grešku dok igra iz kataloga nema

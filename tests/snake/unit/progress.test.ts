@@ -27,23 +27,33 @@ describe('loading and saving', () => {
 
   it('round-trips a profile', () => {
     const storage = memoryStorage();
-    const progress = rich({ points: 140, coins: 7, ownedSkins: ['classic', 'chain'], skin: 'chain', level: 8,
+    const progress = rich({ points: 140, coins: 7, ownedSkins: ['classic', 'cyborg'], skin: 'cyborg', level: 8,
       arenaId: 'box', best: { box: 92 }, gamesPlayed: 3 });
     expect(saveProgress(storage, progress)).toBe(true);
     expect(loadProgress(storage)).toEqual(progress);
   });
 
   it('repairs tampered or outdated ids instead of trusting them', () => {
-    const saved = { version: 1, ...newProgress(), ownedSkins: ['ghost', 'chain'], skin: 'dragon',
+    const saved = { version: 1, ...newProgress(), ownedSkins: ['ghost', 'dragon'], skin: 'fire',
       ownedBackgrounds: [], background: 'night', level: 42, arenaId: 'moon', best: { moon: 5, box: 9 } };
     const progress = loadProgress(memoryStorage({ [STORAGE_KEY]: JSON.stringify(saved) }));
-    expect(progress.ownedSkins).toEqual(['classic', 'chain']);
+    expect(progress.ownedSkins).toEqual(['classic', 'dragon']);
     expect(progress.skin).toBe('classic');
     expect(progress.ownedBackgrounds).toEqual(['olive']);
     expect(progress.background).toBe('olive');
     expect(progress.level).toBe(9);
     expect(progress.arenaId).toBe('open');
     expect(progress.best).toEqual({ box: 9 });
+  });
+
+  it('refunds items retired from the shop once and saves the refund', () => {
+    const saved = { version: 1, ...newProgress(), coins: 1, ownedSkins: ['classic', 'chain', 'dragon'], skin: 'chain',
+      ownedBackgrounds: ['olive', 'night'], background: 'night' };
+    const storage = memoryStorage({ [STORAGE_KEY]: JSON.stringify(saved) });
+    const progress = loadProgress(storage);
+    expect(progress).toMatchObject({ coins: 1 + 12 + 15, ownedSkins: ['classic', 'dragon'], skin: 'classic',
+      ownedBackgrounds: ['olive'], background: 'olive' });
+    expect(loadProgress(storage).coins).toBe(28);
   });
 
   it('reports a storage that refuses to save', () => {
@@ -81,21 +91,21 @@ describe('exchangePoints', () => {
 
 describe('buyOrEquip', () => {
   it('buys and equips an item when there are enough coins', () => {
-    const result = buyOrEquip(rich({ coins: 10 }), 'skin', 'striped');
+    const result = buyOrEquip(rich({ coins: 10 }), 'skin', 'neon');
     expect(result.outcome).toBe('bought');
-    expect(result.progress).toMatchObject({ coins: 5, skin: 'striped', ownedSkins: ['classic', 'striped'] });
+    expect(result.progress).toMatchObject({ coins: 6, skin: 'neon', ownedSkins: ['classic', 'neon'] });
   });
 
   it('refuses without enough coins and leaves progress unchanged', () => {
     const progress = rich({ coins: 2 });
-    expect(buyOrEquip(progress, 'background', 'night')).toEqual({ outcome: 'not-enough-coins', progress });
+    expect(buyOrEquip(progress, 'background', 'jungle')).toEqual({ outcome: 'not-enough-coins', progress });
   });
 
   it('equips owned items for free', () => {
-    const owner = rich({ coins: 1, ownedBackgrounds: ['olive', 'ice'] });
-    const result = buyOrEquip(owner, 'background', 'ice');
-    expect(result).toMatchObject({ outcome: 'equipped', progress: { background: 'ice', coins: 1 } });
-    expect(buyOrEquip(result.progress, 'background', 'ice').outcome).toBe('already-equipped');
+    const owner = rich({ coins: 1, ownedBackgrounds: ['olive', 'space'] });
+    const result = buyOrEquip(owner, 'background', 'space');
+    expect(result).toMatchObject({ outcome: 'equipped', progress: { background: 'space', coins: 1 } });
+    expect(buyOrEquip(result.progress, 'background', 'space').outcome).toBe('already-equipped');
   });
 
   it('rejects unknown items', () => {

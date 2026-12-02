@@ -1,12 +1,14 @@
 /**
- * Shop items. A skin is drawn from 4×4 dot bitmaps (one board cell is 4×4 LCD
- * dots); a background is an LCD palette with an optional dot pattern.
+ * Shop items. The free defaults are the retro look: a dot-matrix skin on an LCD
+ * screen. Everything for sale is modern: smooth, shaded skins and animated
+ * themed worlds (drawn in render.ts and scenes.ts, no image files).
  */
 
 /** Four rows of four characters; `#` is a lit dot. */
 export type Bitmap = readonly [string, string, string, string];
 
-export interface Skin {
+export interface DotSkin {
+  readonly kind: 'dots';
   readonly id: string;
   readonly name: string;
   readonly price: number;
@@ -16,7 +18,29 @@ export interface Skin {
   readonly body: readonly Bitmap[];
 }
 
-export interface Background {
+export type SkinPattern = 'core' | 'scales' | 'bands' | 'flame' | 'facets' | 'shine';
+
+export interface ModernSkin {
+  readonly kind: 'modern';
+  readonly id: string;
+  readonly name: string;
+  readonly price: number;
+  readonly head: string;
+  /** Body colour at the neck and at the tail. */
+  readonly body: readonly [string, string];
+  readonly outline: string;
+  readonly glow: string | null;
+  readonly pattern: SkinPattern;
+  readonly eyes: 'round' | 'slit' | 'visor';
+  readonly horns: boolean;
+  /** Body opacity, for see-through skins. */
+  readonly alpha: number;
+}
+
+export type Skin = DotSkin | ModernSkin;
+
+export interface LcdBackground {
+  readonly kind: 'lcd';
   readonly id: string;
   readonly name: string;
   readonly price: number;
@@ -26,41 +50,76 @@ export interface Background {
   readonly ink: string;
   /** Unlit dots, barely visible like on a real LCD. */
   readonly ghost: string;
-  readonly pattern: 'none' | 'dots' | 'grid';
 }
 
+export type SceneId = 'neon-city' | 'castle' | 'space' | 'reef' | 'jungle';
+export type WallStyle = 'neon' | 'stone' | 'rock' | 'coral' | 'hedge';
+
+export interface SceneBackground {
+  readonly kind: 'scene';
+  readonly id: SceneId;
+  readonly name: string;
+  readonly price: number;
+  /** Colour under the animated scene (also shown while it loads). */
+  readonly base: string;
+  /** Menu text and the score line. */
+  readonly ink: string;
+  /** Selected menu row. */
+  readonly selectBg: string;
+  readonly selectFg: string;
+  /** Translucent panel behind menus so text stays readable. */
+  readonly panel: string;
+  readonly wall: { readonly style: WallStyle; readonly fill: string; readonly edge: string };
+  readonly food: string;
+  readonly bonus: string;
+}
+
+export type Background = LcdBackground | SceneBackground;
+
 export const SKINS: readonly Skin[] = [
-  { id: 'classic', name: 'Osnovna', price: 0,
+  { kind: 'dots', id: 'classic', name: 'Osnovna', price: 0,
     head: ['###.', '#.##', '####', '###.'],
     body: [['.##.', '####', '####', '.##.']] },
-  { id: 'hollow', name: 'Šuplja', price: 3,
-    head: ['###.', '#.##', '#..#', '###.'],
-    body: [['####', '#..#', '#..#', '####']] },
-  { id: 'striped', name: 'Prugasta', price: 5,
-    head: ['###.', '#.##', '####', '###.'],
-    body: [['####', '####', '####', '####'], ['#..#', '.##.', '.##.', '#..#']] },
-  { id: 'checker', name: 'Šahovska', price: 8,
-    head: ['#.#.', '.#.#', '#.##', '.#..'],
-    body: [['#.#.', '.#.#', '#.#.', '.#.#'], ['.#.#', '#.#.', '.#.#', '#.#.']] },
-  { id: 'chain', name: 'Lanac', price: 12,
-    head: ['.##.', '#.##', '####', '.##.'],
-    body: [['.##.', '#..#', '#..#', '.##.'], ['....', '####', '####', '....']] },
-  { id: 'dragon', name: 'Zmaj', price: 20,
-    head: ['#.#.', '####', '#.##', '####'],
-    body: [['#..#', '####', '.##.', '####'], ['.#.#', '####', '.##.', '####']] },
+  { kind: 'modern', id: 'neon', name: 'Neon', price: 4, head: '#b8fcff', body: ['#25e3ff', '#7a3cff'],
+    outline: '#0b1b3a', glow: '#2ee8ff', pattern: 'core', eyes: 'round', horns: false, alpha: 1 },
+  { kind: 'modern', id: 'dragon', name: 'Zmaj', price: 8, head: '#4fae3f', body: ['#5cbf4a', '#1f5e2a'],
+    outline: '#0f3314', glow: null, pattern: 'scales', eyes: 'slit', horns: true, alpha: 1 },
+  { kind: 'modern', id: 'cyborg', name: 'Kiborg', price: 10, head: '#d5dde6', body: ['#b4bfcb', '#4f5964'],
+    outline: '#1b2027', glow: null, pattern: 'bands', eyes: 'visor', horns: false, alpha: 1 },
+  { kind: 'modern', id: 'fire', name: 'Vatra', price: 12, head: '#ffe680', body: ['#ffb32b', '#d7261e'],
+    outline: '#5a0d00', glow: '#ff7a1a', pattern: 'flame', eyes: 'round', horns: false, alpha: 1 },
+  { kind: 'modern', id: 'crystal', name: 'Kristal', price: 15, head: '#effcff', body: ['#9eeaff', '#7a6cff'],
+    outline: '#2c3d7a', glow: '#bff4ff', pattern: 'facets', eyes: 'round', horns: false, alpha: 0.82 },
+  { kind: 'modern', id: 'gold', name: 'Zlatna', price: 20, head: '#ffe58a', body: ['#ffd24a', '#a86f0c'],
+    outline: '#4d3100', glow: '#ffd86b', pattern: 'shine', eyes: 'slit', horns: false, alpha: 1 },
 ];
 
 export const BACKGROUNDS: readonly Background[] = [
-  { id: 'olive', name: 'Maslina', price: 0, screen: '#b7c25a', ink: '#283010', ghost: '#afba55', pattern: 'none' },
-  { id: 'ice', name: 'Led', price: 3, screen: '#9cc8d8', ink: '#0f2d3c', ghost: '#94c0d0', pattern: 'none' },
-  { id: 'amber', name: 'Ćilibar', price: 5, screen: '#efb44a', ink: '#3a1c02', ghost: '#e2a943', pattern: 'dots' },
-  { id: 'paper', name: 'Papir', price: 8, screen: '#cfd1c4', ink: '#202420', ghost: '#c4c6b9', pattern: 'grid' },
-  { id: 'rose', name: 'Ruža', price: 12, screen: '#e8a9b9', ink: '#3d0f22', ghost: '#dea0b0', pattern: 'dots' },
-  { id: 'night', name: 'Noć', price: 15, screen: '#142012', ink: '#8ff06c', ghost: '#1a2917', pattern: 'grid' },
+  { kind: 'lcd', id: 'olive', name: 'Retro LCD', price: 0, screen: '#b7c25a', ink: '#283010', ghost: '#afba55' },
+  { kind: 'scene', id: 'neon-city', name: 'Neon grad', price: 5, base: '#0b0420', ink: '#e9f6ff',
+    selectBg: '#ff2bd6', selectFg: '#140022', panel: 'rgba(10, 4, 30, 0.62)',
+    wall: { style: 'neon', fill: '#1a0638', edge: '#ff2bd6' }, food: '#2ef2ff', bonus: '#ffe44d' },
+  { kind: 'scene', id: 'castle', name: 'Srednji vek', price: 8, base: '#1b1724', ink: '#f3e6c4',
+    selectBg: '#c8963a', selectFg: '#1b1208', panel: 'rgba(22, 15, 10, 0.66)',
+    wall: { style: 'stone', fill: '#77716a', edge: '#35312c' }, food: '#ffd34d', bonus: '#e0344a' },
+  { kind: 'scene', id: 'space', name: 'Svemir', price: 10, base: '#05060f', ink: '#dfe8ff',
+    selectBg: '#7d8bff', selectFg: '#05060f', panel: 'rgba(5, 6, 22, 0.6)',
+    wall: { style: 'rock', fill: '#8a7564', edge: '#2e241d' }, food: '#fff6a0', bonus: '#ff6ad5' },
+  { kind: 'scene', id: 'reef', name: 'Podvodni svet', price: 12, base: '#06324a', ink: '#e6fbff',
+    selectBg: '#ffb070', selectFg: '#05263a', panel: 'rgba(2, 30, 48, 0.58)',
+    wall: { style: 'coral', fill: '#ff7f6e', edge: '#9c2f45' }, food: '#fdf8ec', bonus: '#ffd166' },
+  { kind: 'scene', id: 'jungle', name: 'Džungla', price: 15, base: '#0d2a14', ink: '#effbe0',
+    selectBg: '#f2c14e', selectFg: '#132a10', panel: 'rgba(6, 24, 10, 0.6)',
+    wall: { style: 'hedge', fill: '#2f8a3e', edge: '#123d1b' }, food: '#ff4d5e', bonus: '#ffd23f' },
 ];
 
 export const DEFAULT_SKIN_ID = 'classic';
 export const DEFAULT_BACKGROUND_ID = 'olive';
+
+/** Items sold in earlier versions; owners get their coins back once. */
+export const RETIRED_PRICES: Readonly<Record<string, number>> = {
+  hollow: 3, striped: 5, checker: 8, chain: 12, ice: 3, amber: 5, paper: 8, rose: 12, night: 15,
+};
 
 export function findSkin(id: string): Skin {
   return SKINS.find(skin => skin.id === id) ?? SKINS[0]!;

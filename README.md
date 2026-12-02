@@ -5,9 +5,9 @@ Lokalna kolekcija retro mini igara u browseru, sa jednim zajedničkim lobijem.
 | Igra | Putanja | Opis |
 |---|---|---|
 | Retro Poker | `/poker` | No-Limit Texas Hold'em, jedan igrač protiv 1–5 botova ([pravila](docs/games/poker.md)) |
-| Zmijica | `/snake` | Retro zmija na LCD ekranu telefona, sa prodavnicom skinova ([pravila](docs/games/snake.md)) |
+| Zmijica | `/snake` | Zmija na ekranu starog telefona, sa prodavnicom modernih skinova i svetova ([pravila](docs/games/snake.md)) |
 
-Nove igre se dodaju kao zasebni moduli, prema uputstvu
+Lobi ima filtere po AI-u, ulogu, žanru i podršci za telefon. Nove igre se dodaju kao zasebni moduli, prema uputstvu
 [„Kako dodati novu igru”](docs/ARCHITECTURE.md#kako-dodati-novu-igru).
 
 > Projekat je nastao kao Retro Poker u okviru kursa. Završno stanje sa kursa

@@ -1,7 +1,8 @@
 /** Presentational pieces: the phone shell, keypad and LCD widgets. */
 import { useEffect, useRef, type CSSProperties, type MouseEvent, type ReactNode } from 'react';
 import type { Background, Skin } from './cosmetics';
-import { canvasSize, drawScene, type Scene } from './render';
+import { canvasSize, drawScene, isAnimated, type Scene } from './render';
+import { BACKDROP_HEIGHT, BACKDROP_WIDTH, drawBackdrop } from './scenes';
 
 export type PhoneAction = 'up' | 'down' | 'left' | 'right' | 'select' | 'back';
 
@@ -13,9 +14,15 @@ export function Phone({ background, children, onAction }: {
   children: ReactNode;
   onAction: (action: PhoneAction) => void;
 }) {
-  const palette = {
-    '--lcd-screen': background.screen, '--lcd-ink': background.ink, '--lcd-ghost': background.ghost,
-  } as CSSProperties;
+  const palette = (background.kind === 'lcd'
+    ? {
+      '--lcd-screen': background.screen, '--lcd-ink': background.ink,
+      '--lcd-select-bg': background.ink, '--lcd-select-fg': background.screen, '--lcd-panel': 'transparent',
+    }
+    : {
+      '--lcd-screen': background.base, '--lcd-ink': background.ink,
+      '--lcd-select-bg': background.selectBg, '--lcd-select-fg': background.selectFg, '--lcd-panel': background.panel,
+    }) as CSSProperties;
   const key = (action: PhoneAction | null, main: string, sub: string, label?: string) => action
     ? <button type="button" className="phone-key" tabIndex={-1} aria-label={label}
       onMouseDown={keepFocus} onClick={() => onAction(action)}>
@@ -31,7 +38,11 @@ export function Phone({ background, children, onAction }: {
       <span className="phone-brand">RETRO GAMES</span>
     </div>
     <div className="phone-bezel">
-      <div className="lcd" style={palette}>{children}</div>
+      <div className={background.kind === 'lcd' ? 'lcd' : 'lcd lcd-scene'} style={palette}
+        data-background={background.id}>
+        {background.kind === 'scene' && <Backdrop background={background} />}
+        {children}
+      </div>
     </div>
     <div className="phone-nav">
       <button type="button" className="phone-soft" tabIndex={-1} aria-label="Leva soft tipka (izaberi)"
@@ -111,15 +122,46 @@ export function SoftKeys({ left, right, onLeft, onRight }: {
   </div>;
 }
 
+function prefersReducedMotion(): boolean {
+  return typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+}
+
+/**
+ * Draw `paint(time)` once, or every animation frame while `animate` is on and the
+ * user has not asked for reduced motion. The latest `paint` is always used.
+ */
+function useCanvasPainter(paint: (ctx: CanvasRenderingContext2D, timeMs: number) => void, animate: boolean,
+  deps: readonly unknown[]) {
+  const ref = useRef<HTMLCanvasElement>(null);
+  const paintRef = useRef(paint);
+  paintRef.current = paint;
+  useEffect(() => {
+    const ctx = ref.current?.getContext('2d');
+    if (!ctx) return;
+    paintRef.current(ctx, performance.now());
+    if (!animate || prefersReducedMotion()) return;
+    let frame = requestAnimationFrame(function loop(time) {
+      paintRef.current(ctx, time);
+      frame = requestAnimationFrame(loop);
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [animate, ...deps]);
+  return ref;
+}
+
+/** Animated world behind the LCD content (scene backgrounds only). */
+function Backdrop({ background }: { background: Background & { kind: 'scene' } }) {
+  const ref = useCanvasPainter((ctx, time) => drawBackdrop(ctx, background.id, BACKDROP_WIDTH, BACKDROP_HEIGHT, time),
+    true, [background.id]);
+  return <canvas ref={ref} className="lcd-backdrop" width={BACKDROP_WIDTH} height={BACKDROP_HEIGHT} aria-hidden="true" />;
+}
+
 export function LcdCanvas({ scene, skin, background, className, label }: {
   scene: Scene; skin: Skin; background: Background; className: string; label: string;
 }) {
-  const ref = useRef<HTMLCanvasElement>(null);
   const size = canvasSize(scene.width, scene.height);
-  useEffect(() => {
-    const ctx = ref.current?.getContext('2d');
-    if (ctx) drawScene(ctx, scene, skin, background);
-  }, [scene, skin, background]);
+  const ref = useCanvasPainter((ctx, time) => drawScene(ctx, scene, skin, background, time),
+    isAnimated(skin, background), [scene, skin, background]);
   return <canvas ref={ref} className={className} width={size.width} height={size.height} role="img"
     aria-label={label} />;
 }

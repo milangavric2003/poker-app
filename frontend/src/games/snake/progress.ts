@@ -5,7 +5,7 @@
  */
 import { z } from 'zod';
 import { ARENAS, DEFAULT_ARENA_ID } from './arenas';
-import { BACKGROUNDS, DEFAULT_BACKGROUND_ID, DEFAULT_SKIN_ID, SKINS } from './cosmetics';
+import { BACKGROUNDS, DEFAULT_BACKGROUND_ID, DEFAULT_SKIN_ID, RETIRED_PRICES, SKINS } from './cosmetics';
 import { clampLevel } from './engine';
 
 export const POINTS_PER_COIN = 100;
@@ -53,30 +53,41 @@ export function newProgress(): Progress {
   };
 }
 
-/** Drop unknown ids, re-add free items and fix equipped items that are not owned. */
-function normalize(raw: z.infer<typeof ProgressSchema>): Progress {
+/**
+ * Drop unknown ids, re-add free items and fix equipped items that are not owned.
+ * Items that were retired from the shop are refunded in coins.
+ */
+function normalize(raw: z.infer<typeof ProgressSchema>): { progress: Progress; refund: number } {
   const skinIds = new Set(SKINS.map(item => item.id));
   const backgroundIds = new Set(BACKGROUNDS.map(item => item.id));
   const arenaIds = new Set(ARENAS.map(item => item.id));
   const ownedSkins = [...new Set([...freeSkins, ...raw.ownedSkins.filter(id => skinIds.has(id))])];
   const ownedBackgrounds = [...new Set([...freeBackgrounds, ...raw.ownedBackgrounds.filter(id => backgroundIds.has(id))])];
   const best = Object.fromEntries(Object.entries(raw.best).filter(([id]) => arenaIds.has(id)));
-  return {
-    points: raw.points, coins: raw.coins, ownedSkins, ownedBackgrounds,
+  const refund = [...new Set([...raw.ownedSkins, ...raw.ownedBackgrounds])]
+    .filter(id => !skinIds.has(id) && !backgroundIds.has(id))
+    .reduce((sum, id) => sum + (RETIRED_PRICES[id] ?? 0), 0);
+  const progress: Progress = {
+    points: raw.points, coins: raw.coins + refund, ownedSkins, ownedBackgrounds,
     skin: ownedSkins.includes(raw.skin) ? raw.skin : DEFAULT_SKIN_ID,
     background: ownedBackgrounds.includes(raw.background) ? raw.background : DEFAULT_BACKGROUND_ID,
     level: clampLevel(raw.level),
     arenaId: arenaIds.has(raw.arenaId) ? raw.arenaId : DEFAULT_ARENA_ID,
     best, gamesPlayed: raw.gamesPlayed,
   };
+  return { progress, refund };
 }
 
-export function loadProgress(storage: Pick<Storage, 'getItem'> | undefined): Progress {
+/** A refund is written back immediately so it is paid only once. */
+export function loadProgress(storage: (Pick<Storage, 'getItem'> & Partial<Pick<Storage, 'setItem'>>) | undefined): Progress {
   try {
     const text = storage?.getItem(STORAGE_KEY);
     if (!text) return newProgress();
     const parsed = ProgressSchema.safeParse(JSON.parse(text));
-    return parsed.success ? normalize(parsed.data) : newProgress();
+    if (!parsed.success) return newProgress();
+    const { progress, refund } = normalize(parsed.data);
+    if (refund > 0 && storage?.setItem) saveProgress({ setItem: storage.setItem.bind(storage) }, progress);
+    return progress;
   } catch {
     return newProgress();
   }

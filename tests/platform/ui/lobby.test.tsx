@@ -1,5 +1,5 @@
 import '@testing-library/jest-dom/vitest';
-import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { App } from '../../../frontend/src/App';
 import { navigate, resolveRoute } from '../../../frontend/src/platform/router';
@@ -71,6 +71,41 @@ describe('Lobby and navigation', () => {
     const link = screen.getByRole('link', { name: /Retro Poker/ });
     fireEvent.click(link, { ctrlKey: true });
     expect(window.location.pathname).toBe('/');
+  });
+
+  it('filters games by AI, wager, genre and phone, keeping the filter in the URL', () => {
+    render(<App />);
+    const games = () => screen.getByRole('list', { name: 'Igre' });
+    const card = (name: RegExp) => within(games()).queryByRole('link', { name });
+
+    fireEvent.click(within(screen.getByRole('group', { name: 'AI' })).getByRole('button', { name: 'Sa AI' }));
+    expect(card(/Retro Poker/)).toBeInTheDocument();
+    expect(card(/Zmijica/)).not.toBeInTheDocument();
+    expect(window.location.search).toBe('?ai=yes');
+    expect(screen.getByText('Prikazano 1 od 2')).toBeInTheDocument();
+
+    fireEvent.click(within(screen.getByRole('group', { name: 'Žanr' })).getByRole('button', { name: 'Arkadne' }));
+    expect(screen.getByText('Nijedna igra ne odgovara filterima.')).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Poništi filtere' }));
+    expect(card(/Retro Poker/)).toBeInTheDocument();
+    expect(card(/Zmijica/)).toBeInTheDocument();
+    expect(window.location.search).toBe('');
+
+    fireEvent.click(within(screen.getByRole('group', { name: 'Ulog' })).getByRole('button', { name: 'Bez uloga' }));
+    expect(card(/Zmijica/)).toBeInTheDocument();
+    expect(card(/Retro Poker/)).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Bez uloga' })).toHaveAttribute('aria-pressed', 'true');
+  });
+
+  it('starts from the filters in the URL and shows badges on cards', () => {
+    window.history.replaceState(null, '', '/?genre=arcade&phone=1');
+    render(<App />);
+    const snake = screen.getByRole('link', { name: /Zmijica/ });
+    expect(snake).toHaveTextContent('Arkadne');
+    expect(snake).toHaveTextContent('Telefon');
+    expect(screen.queryByRole('link', { name: /Retro Poker/ })).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Za telefon' })).toHaveAttribute('aria-pressed', 'true');
   });
 
   it('shows not-found for unknown paths with a way back', () => {

@@ -24,32 +24,44 @@
 
 /* ---- LCD ---- */
 .lcd {
-  container-type: inline-size; overflow: hidden; border-radius: 3px;
+  position: relative; container-type: inline-size; overflow: hidden; border-radius: 3px;
   background: var(--lcd-screen); color: var(--lcd-ink);
   box-shadow: inset 0 0 0 2px #0002, inset 3px 4px 8px #0004;
   font-family: "Lucida Console", "Courier New", monospace; font-weight: bold;
 }
 .lcd button { all: unset; box-sizing: border-box; cursor: pointer; }
-.lcd-screen { display: flex; flex-direction: column; aspect-ratio: 96 / 66; padding: 2cqw 2.6cqw 1.6cqw; font-size: 7.4cqw; line-height: 1.22; }
+.lcd-backdrop { position: absolute; inset: 0; width: 100%; height: 100%; }
+.lcd-screen { position: relative; display: flex; flex-direction: column; aspect-ratio: 96 / 66; padding: 2cqw 2.6cqw 1.6cqw; font-size: 7.4cqw; line-height: 1.22; }
 .lcd-screen[data-screen="play"] { padding: 1.6cqw; }
 .lcd-header { display: flex; justify-content: space-between; gap: 2cqw; padding: 0 1cqw .6cqw; border-bottom: .6cqw solid var(--lcd-ink); margin-bottom: .8cqw; white-space: nowrap; overflow: hidden; }
 .lcd-info { display: flex; justify-content: space-between; align-items: center; gap: 2cqw; min-height: 10.4cqw; padding: 0 1cqw; margin-bottom: .6cqw; font-size: 5.4cqw; border-bottom: .4cqw dashed var(--lcd-ink); white-space: nowrap; overflow: hidden; }
-.lcd-preview { height: 9.6cqw; width: auto; image-rendering: pixelated; flex-shrink: 0; }
+.lcd-preview { height: 9.6cqw; width: auto; flex-shrink: 0; }
 .lcd-list-wrap { flex: 1; display: flex; gap: 1.2cqw; min-height: 0; }
 .lcd-list { flex: 1; min-width: 0; margin: 0; padding: 0; list-style: none; }
 .lcd-list li { line-height: 1.22; }
 .lcd .lcd-row { display: flex; justify-content: space-between; gap: 2cqw; width: 100%; padding: .2cqw 1.4cqw; white-space: nowrap; overflow: hidden; }
-.lcd .lcd-row.selected { background: var(--lcd-ink); color: var(--lcd-screen); }
+.lcd .lcd-row.selected { background: var(--lcd-select-bg); color: var(--lcd-select-fg); }
 .lcd-detail { flex-shrink: 0; }
 .lcd-scroll { position: relative; width: 2cqw; border-left: .5cqw dotted var(--lcd-ink); }
 .lcd-scroll span { position: absolute; left: 0; width: 100%; height: 5cqw; background: var(--lcd-ink); }
 .lcd-softkeys { display: flex; justify-content: space-between; margin-top: auto; padding: .4cqw 1cqw 0; }
 .lcd-text { flex: 1; display: flex; flex-direction: column; justify-content: center; gap: .6cqw; padding: 0 1cqw; }
 .lcd-text p { margin: 0; line-height: 1.25; }
-.lcd-board { display: block; width: 100%; height: auto; image-rendering: pixelated; }
+.lcd-board { display: block; width: 100%; height: auto; }
+.lcd-board.crisp, .lcd-preview.crisp { image-rendering: pixelated; }
 .lcd-status { display: flex; justify-content: space-between; align-items: center; margin-top: 1cqw; padding: .8cqw 1cqw 0; border-top: .7cqw solid var(--lcd-ink); font-size: 7.4cqw; letter-spacing: .08em; }
 .lcd-bonus-bar { width: 44%; height: 3cqw; border: .6cqw solid var(--lcd-ink); padding: .4cqw; }
 .lcd-bonus-bar span { display: block; height: 100%; background: var(--lcd-ink); }
+
+/* Modern themed worlds: clean font, readable panels over the animated scene. */
+.lcd-scene { font-family: system-ui, "Segoe UI", Roboto, Arial, sans-serif; font-weight: 600; box-shadow: inset 0 0 0 1px #ffffff22, inset 0 0 18px #0008; }
+.lcd-scene .lcd-screen:not([data-screen="play"]) { background: var(--lcd-panel); text-shadow: 0 1px 2px #0009; }
+.lcd-scene .lcd-header { border-bottom-width: .4cqw; letter-spacing: .03em; }
+.lcd-scene .lcd-row { border-radius: 1.2cqw; }
+.lcd-scene .lcd-row.selected { text-shadow: none; box-shadow: 0 0 2.4cqw var(--lcd-select-bg); }
+.lcd-scene .lcd-status { margin-top: 0; padding: .6cqw 2cqw; border-top: 0; border-radius: 1.2cqw; background: var(--lcd-panel); text-shadow: 0 0 1.6cqw var(--lcd-ink); }
+.lcd-scene .lcd-bonus-bar { border-radius: 2cqw; }
+.lcd-scene .lcd-bonus-bar span { border-radius: 2cqw; }
 
 /* ---- keys ---- */
 .phone button { border: 0; box-shadow: none; min-height: 0; padding: 0; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }

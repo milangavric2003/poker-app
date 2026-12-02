@@ -45,6 +45,8 @@ const HELP_LINES = [
 ];
 
 const SWIPE_MIN_PX = 18;
+/** Wheel distance per menu step; one mouse-wheel notch is about 100 px. */
+const WHEEL_STEP_PX = 40;
 const MESSAGE_MS = 2200;
 
 const score4 = (value: number) => String(value).padStart(4, '0');
@@ -63,6 +65,7 @@ export function SnakeGame({ random = Math.random }: { random?: Random }) {
   const [finished, setFinished] = useState<Finished | null>(null);
   const [message, setMessage] = useState<string | null>(null);
   const swipeStart = useRef<{ x: number; y: number } | null>(null);
+  const stageRef = useRef<HTMLDivElement>(null);
 
   const equippedSkin = findSkin(progress.skin);
   const equippedBackground = findBackground(progress.background);
@@ -254,8 +257,9 @@ export function SnakeGame({ random = Math.random }: { random?: Random }) {
   }
 
   // Event listeners and the game loop call the handlers of the latest render.
-  const latest = useRef({ act, tick, pause });
-  latest.current = { act, tick, pause };
+  const scrollable = () => screen !== 'play' && screen !== 'over';
+  const latest = useRef({ act, tick, pause, scrollable });
+  latest.current = { act, tick, pause, scrollable };
 
   useEffect(() => {
     function onKey(event: KeyboardEvent) {
@@ -293,6 +297,25 @@ export function SnakeGame({ random = Math.random }: { random?: Random }) {
     const id = window.setTimeout(() => setMessage(null), MESSAGE_MS);
     return () => window.clearTimeout(id);
   }, [message]);
+
+  // The mouse wheel scrolls menu lists. Native listener: React wheel handlers are passive
+  // and could not stop the page from scrolling under the phone.
+  useEffect(() => {
+    const stage = stageRef.current;
+    if (!stage) return;
+    let pending = 0;
+    function onWheel(event: WheelEvent) {
+      if (!latest.current.scrollable()) return;
+      event.preventDefault();
+      const delta = event.deltaY * (event.deltaMode === 1 ? 33 : event.deltaMode === 2 ? 400 : 1);
+      pending = Math.sign(pending) === Math.sign(delta) ? pending + delta : delta;
+      if (Math.abs(pending) < WHEEL_STEP_PX) return;
+      latest.current.act(pending > 0 ? 'down' : 'up');
+      pending = 0;
+    }
+    stage.addEventListener('wheel', onWheel, { passive: false });
+    return () => stage.removeEventListener('wheel', onWheel);
+  }, []);
 
   // A game left unfinished (leaving the page) still banks its points.
   useEffect(() => () => {
@@ -341,7 +364,8 @@ export function SnakeGame({ random = Math.random }: { random?: Random }) {
     if (screen === 'play' && game) {
       const bonusShare = game.bonus ? game.bonus.ticksLeft / BONUS_TICKS : 0;
       return <>
-        <LcdCanvas scene={game} skin={equippedSkin} background={background} className="lcd-board"
+        <LcdCanvas scene={game} skin={equippedSkin} background={background}
+          className={equippedSkin.kind === 'dots' && background.kind === 'lcd' ? 'lcd-board crisp' : 'lcd-board'}
           label={`Tabla: ${arena.name}, nivo ${game.level}, rezultat ${game.score}`} />
         <div className="lcd-status">
           <span data-testid="snake-score">{score4(game.score)}</span>
@@ -368,7 +392,7 @@ export function SnakeGame({ random = Math.random }: { random?: Random }) {
       {(showWallet || message) && <div className="lcd-info">
         <span>{message ?? wallet}</span>
         {screen === 'skins' && <LcdCanvas scene={previewScene()} skin={shownSkin} background={background}
-          className="lcd-preview" label={`Izgled skina ${shownSkin.name}`} />}
+          className={shownSkin.kind === 'dots' && background.kind === 'lcd' ? 'lcd-preview crisp' : 'lcd-preview'} label={`Izgled skina ${shownSkin.name}`} />}
       </div>}
       <LcdList rows={rows} cursor={cursor} label={titles[screen] ?? ''}
         onPick={pickRow} />
@@ -396,7 +420,7 @@ export function SnakeGame({ random = Math.random }: { random?: Random }) {
       <div><dt>Rekord · {arena.name}</dt><dd>{best}</dd></div>
       {paused && <div><dt>Igra</dt><dd>pauza</dd></div>}
     </dl>
-    <div className={playing ? 'snake-stage playing' : 'snake-stage'}
+    <div ref={stageRef} className={playing ? 'snake-stage playing' : 'snake-stage'}
       onPointerDown={onSwipeStart} onPointerUp={onSwipeEnd} onPointerCancel={() => { swipeStart.current = null; }}>
       <Phone background={background} onAction={action => act(action)}>
         <div className="lcd-screen" data-screen={screen}>{lcdContent()}</div>

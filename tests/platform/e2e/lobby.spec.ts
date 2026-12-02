@@ -9,6 +9,12 @@ test('lobby lists games, opens poker and returns; deep links and unknown paths w
     await expect(page.getByRole('heading', { level: 1, name: 'RETRO GAMES' })).toBeVisible();
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 
+    await page.getByRole('group', { name: 'AI' }).getByRole('button', { name: 'Sa AI' }).click();
+    await expect(page.getByRole('link', { name: /Zmijica/ })).toHaveCount(0);
+    await expect(page).toHaveURL(`${servers.origin}/?ai=yes`);
+    await page.getByRole('button', { name: 'Poništi filtere' }).click();
+    await expect(page.getByRole('link', { name: /Zmijica/ })).toBeVisible();
+
     await page.getByRole('link', { name: /Retro Poker/ }).click();
     await expect(page).toHaveURL(`${servers.origin}/poker`);
     await expect(page.getByText('Izaberi broj botova')).toBeVisible();
