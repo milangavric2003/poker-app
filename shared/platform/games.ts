@@ -21,6 +21,12 @@ export const GAME_CATALOG = [
     tagline: "No-Limit Texas Hold'em protiv 1–5 botova.",
     kind: 'server',
   },
+  {
+    id: 'snake',
+    title: 'Zmijica',
+    tagline: 'Retro zmija na LCD ekranu starog telefona. Poeni, novčići i prodavnica skinova.',
+    kind: 'browser',
+  },
 ] as const satisfies readonly GameManifest[];
 
 export type GameId = (typeof GAME_CATALOG)[number]['id'];

@@ -39,6 +39,7 @@ frontend/src/
   platform/Lobby.tsx          lobi i stranica „igra nije pronađena”
   ui/                         zajednički UI kit: theme.css, GameHeader, PlayingCard (+ cards.css)
   games/poker/                PokerGame.tsx, api.ts, components/, poker.css
+  games/snake/                browser igra: engine, arene, canvas, prodavnica (localStorage)
 
 tests/platform/               testovi platforme (contract, ui, e2e)
 tests/<id>/                   unit, contract, integration, ui, e2e, helpers
@@ -89,6 +90,11 @@ Testovi se pronalaze po tipu foldera: `tests/**/{unit,contract,integration}` (no
 
 ## Otvorene odluke
 
+- **Zajednički novčanik.** Zmijica ima svoje poene i novčiće u `localStorage`
+  (`retro-games:snake:v1`). Ako i druge igre dobiju valutu ili prodavnicu,
+  izdvojiti novčanik u `frontend/src/platform` (ili na backend, ako zatreba
+  zaštita od menjanja) i odluku zapisati u `docs/decisions/`. Valuta ostaje
+  virtuelna, bez prave vrednosti.
 - **AI kao zajednička usluga.** Gemini coordinator, usage metrike i security
   (`games/poker/ai`, `agent`, `security`) su sada deo pokera, jer koriste poker
   tipove. Ako i druge igre dobiju AI, izdvojiti generički deo u platformu i

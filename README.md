@@ -5,6 +5,7 @@ Lokalna kolekcija retro mini igara u browseru, sa jednim zajedničkim lobijem.
 | Igra | Putanja | Opis |
 |---|---|---|
 | Retro Poker | `/poker` | No-Limit Texas Hold'em, jedan igrač protiv 1–5 botova ([pravila](docs/games/poker.md)) |
+| Zmijica | `/snake` | Retro zmija na LCD ekranu telefona, sa prodavnicom skinova ([pravila](docs/games/snake.md)) |
 
 Nove igre se dodaju kao zasebni moduli, prema uputstvu
 [„Kako dodati novu igru”](docs/ARCHITECTURE.md#kako-dodati-novu-igru).
@@ -21,7 +22,7 @@ npm.cmd ci
 npm.cmd run dev
 ```
 
-- Lobi: http://127.0.0.1:5173/ (poker: http://127.0.0.1:5173/poker)
+- Lobi: http://127.0.0.1:5173/ (poker: `/poker`, zmijica: `/snake`)
 - Backend API: http://127.0.0.1:3001/api/games/<igra>/...
 
 Oba servisa slušaju samo na loopback adresi, a portovi su fiksni. Dev servere
