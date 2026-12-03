@@ -9,4 +9,5 @@ import type { GameId } from '../../../shared/platform/games';
 export const GAME_COMPONENTS: Record<GameId, LazyExoticComponent<ComponentType>> = {
   poker: lazy(() => import('../games/poker/PokerGame').then(module => ({ default: module.PokerGame }))),
   snake: lazy(() => import('../games/snake/SnakeGame').then(module => ({ default: module.SnakeGame }))),
+  blocks: lazy(() => import('../games/blocks/BlocksGame').then(module => ({ default: module.BlocksGame }))),
 };

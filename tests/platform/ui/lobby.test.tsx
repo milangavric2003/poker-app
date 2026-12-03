@@ -82,7 +82,7 @@ describe('Lobby and navigation', () => {
     expect(card(/Retro Poker/)).toBeInTheDocument();
     expect(card(/Zmijica/)).not.toBeInTheDocument();
     expect(window.location.search).toBe('?ai=yes');
-    expect(screen.getByText('Prikazano 1 od 2')).toBeInTheDocument();
+    expect(screen.getByText(`Prikazano 1 od ${GAME_CATALOG.length}`)).toBeInTheDocument();
 
     fireEvent.click(within(screen.getByRole('group', { name: 'Žanr' })).getByRole('button', { name: 'Arkadne' }));
     expect(screen.getByText('Nijedna igra ne odgovara filterima.')).toBeInTheDocument();

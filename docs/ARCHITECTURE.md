@@ -40,6 +40,7 @@ frontend/src/
   ui/                         zajednički UI kit: theme.css, GameHeader, PlayingCard (+ cards.css)
   games/poker/                PokerGame.tsx, api.ts, components/, poker.css
   games/snake/                browser igra: engine, arene, canvas, prodavnica (localStorage)
+  games/blocks/               browser igra: padajući blokovi, engine sa vremenom kao ulazom
 
 tests/platform/               testovi platforme (contract, ui, e2e)
 tests/<id>/                   unit, contract, integration, ui, e2e, helpers

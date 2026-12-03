@@ -46,6 +46,16 @@ export const GAME_CATALOG = [
     controls: ['keyboard', 'mouse', 'touch'],
     genre: 'arcade',
   },
+  {
+    id: 'blocks',
+    title: 'Blokovi',
+    tagline: 'Padajući blokovi: slaži redove, četiri moda i rekordi.',
+    kind: 'browser',
+    ai: 'none',
+    wager: 'none',
+    controls: ['keyboard', 'touch'],
+    genre: 'puzzle',
+  },
 ] as const satisfies readonly GameManifest[];
 
 export type GameId = (typeof GAME_CATALOG)[number]['id'];
